@@ -1,0 +1,1113 @@
+[
+  {
+    "id": "demo-p1",
+    "name": "Website Redesign",
+    "collapsed": true,
+    "details": {
+      "client": "Acme Retail Group",
+      "manager": "Sarah Johnson",
+      "budgetCode": "MKT-2026-104",
+      "scope": "Complete redesign of the corporate website: new branding, responsive layout, improved performance. Out of scope: webshop migration and CRM integration.",
+      "baseline": {
+        "time": 0,
+        "budget": 85000,
+        "quality": ""
+      },
+      "actual": {
+        "time": 0,
+        "budget": 0,
+        "quality": "matig",
+        "qualityNote": "Design approvals are slower than expected; two review rounds added."
+      },
+      "team": [
+        {
+          "name": "Sarah Johnson",
+          "role": "Project Manager"
+        },
+        {
+          "name": "Tom de Vries",
+          "role": "Lead Developer"
+        },
+        {
+          "name": "Emma Wilson",
+          "role": "UX Designer"
+        },
+        {
+          "name": "Raj Patel",
+          "role": "Content Specialist"
+        }
+      ],
+      "locations": "https://github.com/acme/website-redesign\nhttps://figma.com/file/redesign-2026\n\\\\server\\projects\\website-redesign"
+    },
+    "containers": [
+      {
+        "id": "demo-p1-c1",
+        "type": "fase",
+        "title": "Phase 1 — Discovery & Design",
+        "collapsed": true,
+        "tasks": [
+          {
+            "id": "demo-p1-c1-t1",
+            "title": "Research & Analysis",
+            "collapsed": true,
+            "activities": [
+              {
+                "id": "demo-p1-c1-t1-a1",
+                "title": "Stakeholder interviews",
+                "assignee": "Sarah Johnson",
+                "startDate": "2026-09-01",
+                "deadline": "2026-09-11",
+                "status": "Gereed",
+                "priority": "Hoog",
+                "cost": 3500,
+                "complexity": 4,
+                "sprintStart": "",
+                "sprintDays": 0,
+                "noteLog": [
+                  {
+                    "id": "demo-n1",
+                    "text": "All 12 stakeholder interviews completed. Key finding: mobile usage is 68% of traffic.",
+                    "date": "2026-09-10T14:30:00.000Z",
+                    "dagboek": true,
+                    "statusRapport": true,
+                    "afwijkingenRapport": false
+                  }
+                ],
+                "notes": "All 12 stakeholder interviews completed. Key finding: mobile usage is 68% of traffic.",
+                "resources": [
+                  {
+                    "rid": "res-demo-p1-1",
+                    "qty": 36.8
+                  }
+                ],
+                "_wbs": "1.1.1"
+              },
+              {
+                "id": "demo-p1-c1-t1-a2",
+                "title": "Current site performance audit",
+                "assignee": "Tom de Vries",
+                "startDate": "2026-09-07",
+                "deadline": "2026-09-18",
+                "status": "Gereed",
+                "priority": "Normaal",
+                "cost": 2200,
+                "complexity": 3,
+                "sprintStart": "",
+                "sprintDays": 0,
+                "noteLog": [],
+                "notes": "",
+                "resources": [
+                  {
+                    "rid": "res-demo-p1-2",
+                    "qty": 25.9
+                  }
+                ],
+                "_wbs": "1.1.2"
+              }
+            ],
+            "_wbs": "1.1"
+          },
+          {
+            "id": "demo-p1-c1-t2",
+            "title": "UX & Visual Design",
+            "collapsed": true,
+            "activities": [
+              {
+                "id": "demo-p1-c1-t2-a1",
+                "title": "Wireframes homepage & product pages",
+                "assignee": "Emma Wilson",
+                "startDate": "2026-09-21",
+                "deadline": "2026-10-02",
+                "status": "Gereed",
+                "priority": "Hoog",
+                "cost": 5800,
+                "complexity": 6,
+                "sprintStart": "",
+                "sprintDays": 0,
+                "noteLog": [
+                  {
+                    "id": "demo-n2",
+                    "text": "Wireframes approved by steering group with minor remarks on the product page layout.",
+                    "date": "2026-10-01T10:15:00.000Z",
+                    "dagboek": true,
+                    "statusRapport": true,
+                    "afwijkingenRapport": false
+                  }
+                ],
+                "notes": "Wireframes approved by steering group with minor remarks on the product page layout.",
+                "resources": [
+                  {
+                    "rid": "res-demo-p1-3",
+                    "qty": 72.5
+                  }
+                ],
+                "_wbs": "1.2.1"
+              },
+              {
+                "id": "demo-p1-c1-t2-a2",
+                "title": "Visual design system & hi-fi mockups",
+                "assignee": "Emma Wilson",
+                "startDate": "2026-10-05",
+                "deadline": "2026-10-23",
+                "status": "In behandeling",
+                "priority": "Hoog",
+                "cost": 7400,
+                "complexity": 7,
+                "sprintStart": "2026-10-12",
+                "sprintDays": 10,
+                "noteLog": [
+                  {
+                    "id": "demo-n3",
+                    "text": "Second review round needed after feedback on color palette. Deadline moved from 2026-10-16 to 2026-10-23.",
+                    "date": "2026-10-13T09:00:00.000Z",
+                    "dagboek": true,
+                    "statusRapport": false,
+                    "afwijkingenRapport": true
+                  }
+                ],
+                "notes": "Second review round needed after feedback on color palette. Deadline moved from 2026-10-16 to 2026-10-23.",
+                "resources": [
+                  {
+                    "rid": "res-demo-p1-3",
+                    "qty": 92.5
+                  }
+                ],
+                "_wbs": "1.2.2"
+              },
+              {
+                "id": "demo-p1-c1-t2-a3",
+                "title": "Design approval by steering group",
+                "assignee": "Sarah Johnson",
+                "startDate": "2026-10-26",
+                "deadline": "2026-10-30",
+                "status": "Open",
+                "priority": "Kritiek",
+                "cost": 0,
+                "complexity": 2,
+                "sprintStart": "",
+                "sprintDays": 0,
+                "noteLog": [],
+                "notes": "",
+                "_wbs": "1.2.3"
+              }
+            ],
+            "_wbs": "1.2"
+          }
+        ],
+        "activities": []
+      },
+      {
+        "id": "demo-p1-c2",
+        "type": "fase",
+        "title": "Phase 2 — Development",
+        "collapsed": true,
+        "tasks": [
+          {
+            "id": "demo-p1-c2-t1",
+            "title": "Frontend Implementation",
+            "collapsed": true,
+            "activities": [
+              {
+                "id": "demo-p1-c2-t1-a1",
+                "title": "Component library setup",
+                "assignee": "Tom de Vries",
+                "startDate": "2026-11-02",
+                "deadline": "2026-11-13",
+                "status": "Open",
+                "priority": "Normaal",
+                "cost": 8900,
+                "complexity": 5,
+                "sprintStart": "",
+                "sprintDays": 0,
+                "noteLog": [],
+                "notes": "",
+                "resources": [
+                  {
+                    "rid": "res-demo-p1-2",
+                    "qty": 104.7
+                  }
+                ],
+                "_wbs": "2.1.1"
+              },
+              {
+                "id": "demo-p1-c2-t1-a2",
+                "title": "Responsive page templates",
+                "assignee": "Tom de Vries",
+                "startDate": "2026-11-16",
+                "deadline": "2026-12-04",
+                "status": "Open",
+                "priority": "Hoog",
+                "cost": 14500,
+                "complexity": 8,
+                "sprintStart": "",
+                "sprintDays": 0,
+                "noteLog": [],
+                "notes": "",
+                "resources": [
+                  {
+                    "rid": "res-demo-p1-2",
+                    "qty": 170.6
+                  }
+                ],
+                "_wbs": "2.1.2"
+              }
+            ],
+            "_wbs": "2.1"
+          },
+          {
+            "id": "demo-p1-c2-t2",
+            "title": "Content Migration",
+            "collapsed": true,
+            "activities": [
+              {
+                "id": "demo-p1-c2-t2-a1",
+                "title": "Content inventory & mapping",
+                "assignee": "Raj Patel",
+                "startDate": "2026-10-05",
+                "deadline": "2026-10-09",
+                "status": "In behandeling",
+                "priority": "Normaal",
+                "cost": 2800,
+                "complexity": 3,
+                "sprintStart": "",
+                "sprintDays": 0,
+                "noteLog": [
+                  {
+                    "id": "demo-n4",
+                    "text": "Inventory is at 80%. Legacy news archive (2015-2022) is larger than estimated — evaluating automated migration script.",
+                    "date": "2026-10-14T16:45:00.000Z",
+                    "dagboek": true,
+                    "statusRapport": false,
+                    "afwijkingenRapport": true
+                  }
+                ],
+                "notes": "Inventory is at 80%. Legacy news archive (2015-2022) is larger than estimated — evaluating automated migration script.",
+                "resources": [
+                  {
+                    "rid": "res-demo-p1-4",
+                    "qty": 37.3
+                  }
+                ],
+                "_wbs": "2.2.1"
+              },
+              {
+                "id": "demo-p1-c2-t2-a2",
+                "title": "Migrate content to new CMS",
+                "assignee": "Raj Patel",
+                "startDate": "2026-11-23",
+                "deadline": "2026-12-18",
+                "status": "Open",
+                "priority": "Normaal",
+                "cost": 9600,
+                "complexity": 6,
+                "sprintStart": "",
+                "sprintDays": 0,
+                "noteLog": [],
+                "notes": "",
+                "resources": [
+                  {
+                    "rid": "res-demo-p1-4",
+                    "qty": 128
+                  }
+                ],
+                "_wbs": "2.2.2"
+              }
+            ],
+            "_wbs": "2.2"
+          }
+        ],
+        "activities": []
+      },
+      {
+        "id": "demo-p1-c3",
+        "type": "fase",
+        "title": "Phase 3 — Testing & Go-Live",
+        "collapsed": true,
+        "tasks": [
+          {
+            "id": "demo-p1-c3-t1",
+            "title": "Acceptance & Launch",
+            "collapsed": true,
+            "activities": [
+              {
+                "id": "demo-p1-c3-t1-a1",
+                "title": "User acceptance testing",
+                "assignee": "Sarah Johnson",
+                "startDate": "2027-01-04",
+                "deadline": "2027-01-15",
+                "status": "Open",
+                "priority": "Hoog",
+                "cost": 4200,
+                "complexity": 4,
+                "sprintStart": "",
+                "sprintDays": 0,
+                "noteLog": [],
+                "notes": "",
+                "resources": [
+                  {
+                    "rid": "res-demo-p1-1",
+                    "qty": 44.2
+                  }
+                ],
+                "_wbs": "3.1.1"
+              },
+              {
+                "id": "demo-p1-c3-t1-a2",
+                "title": "Go-live & hypercare",
+                "assignee": "Tom de Vries",
+                "startDate": "2027-01-18",
+                "deadline": "2027-01-29",
+                "status": "Open",
+                "priority": "Kritiek",
+                "cost": 6100,
+                "complexity": 5,
+                "sprintStart": "",
+                "sprintDays": 0,
+                "noteLog": [],
+                "notes": "",
+                "resources": [
+                  {
+                    "rid": "res-demo-p1-2",
+                    "qty": 71.8
+                  }
+                ],
+                "_wbs": "3.1.2"
+              }
+            ],
+            "_wbs": "3.1"
+          }
+        ],
+        "activities": []
+      }
+    ],
+    "resources": [
+      {
+        "id": "res-demo-p1-1",
+        "name": "Sarah Johnson",
+        "type": "hour",
+        "unitCost": 95
+      },
+      {
+        "id": "res-demo-p1-2",
+        "name": "Tom de Vries",
+        "type": "hour",
+        "unitCost": 85
+      },
+      {
+        "id": "res-demo-p1-3",
+        "name": "Emma Wilson",
+        "type": "hour",
+        "unitCost": 80
+      },
+      {
+        "id": "res-demo-p1-4",
+        "name": "Raj Patel",
+        "type": "hour",
+        "unitCost": 75
+      }
+    ]
+  },
+  {
+    "id": "demo-p2",
+    "name": "Mobile App v2.0",
+    "collapsed": true,
+    "details": {
+      "client": "Internal — Digital Products",
+      "manager": "Lisa Chen",
+      "budgetCode": "DIG-APP-220",
+      "scope": "Version 2.0 of the customer app: offline mode, push notifications, loyalty integration and a redesigned profile section. Delivery in 4 releases.",
+      "baseline": {
+        "time": 0,
+        "budget": 120000,
+        "quality": ""
+      },
+      "actual": {
+        "time": 0,
+        "budget": 0,
+        "quality": "goed",
+        "qualityNote": "Velocity is above plan; R1 released one week early."
+      },
+      "team": [
+        {
+          "name": "Lisa Chen",
+          "role": "Product Owner"
+        },
+        {
+          "name": "Marcus Webb",
+          "role": "Scrum Master"
+        },
+        {
+          "name": "Ana García",
+          "role": "iOS Developer"
+        },
+        {
+          "name": "Pieter Jansen",
+          "role": "Android Developer"
+        },
+        {
+          "name": "Nina Kowalski",
+          "role": "QA Engineer"
+        }
+      ],
+      "locations": "https://jira.acme.com/projects/APP2\nhttps://github.com/acme/mobile-app"
+    },
+    "containers": [
+      {
+        "id": "demo-p2-c1",
+        "type": "release",
+        "title": "R1 — Offline Mode",
+        "collapsed": true,
+        "tasks": [
+          {
+            "id": "demo-p2-c1-t1",
+            "title": "Sync Engine",
+            "collapsed": true,
+            "activities": [
+              {
+                "id": "demo-p2-c1-t1-a1",
+                "title": "Local storage layer (SQLite)",
+                "assignee": "Pieter Jansen",
+                "startDate": "2026-09-14",
+                "deadline": "2026-09-25",
+                "status": "Gereed",
+                "priority": "Hoog",
+                "cost": 6800,
+                "complexity": 7,
+                "sprintStart": "2026-09-14",
+                "sprintDays": 10,
+                "noteLog": [],
+                "notes": "",
+                "resources": [
+                  {
+                    "rid": "res-demo-p2-4",
+                    "qty": 90.7
+                  }
+                ],
+                "_wbs": "1.1.1"
+              },
+              {
+                "id": "demo-p2-c1-t1-a2",
+                "title": "Conflict resolution & delta sync",
+                "assignee": "Ana García",
+                "startDate": "2026-09-28",
+                "deadline": "2026-10-09",
+                "status": "Gereed",
+                "priority": "Kritiek",
+                "cost": 9200,
+                "complexity": 9,
+                "sprintStart": "2026-09-28",
+                "sprintDays": 10,
+                "noteLog": [
+                  {
+                    "id": "demo-n5",
+                    "text": "Delta sync merged. Conflict strategy: last-write-wins with server timestamp, reviewed with architect.",
+                    "date": "2026-10-08T11:20:00.000Z",
+                    "dagboek": true,
+                    "statusRapport": true,
+                    "afwijkingenRapport": false
+                  }
+                ],
+                "notes": "Delta sync merged. Conflict strategy: last-write-wins with server timestamp, reviewed with architect.",
+                "resources": [
+                  {
+                    "rid": "res-demo-p2-3",
+                    "qty": 122.7
+                  }
+                ],
+                "_wbs": "1.1.2"
+              }
+            ],
+            "_wbs": "1.1"
+          }
+        ],
+        "activities": []
+      },
+      {
+        "id": "demo-p2-c2",
+        "type": "release",
+        "title": "R2 — Push Notifications",
+        "collapsed": true,
+        "tasks": [
+          {
+            "id": "demo-p2-c2-t1",
+            "title": "Notification Platform",
+            "collapsed": true,
+            "activities": [
+              {
+                "id": "demo-p2-c2-t1-a1",
+                "title": "FCM/APNs integration",
+                "assignee": "Ana García",
+                "startDate": "2026-10-12",
+                "deadline": "2026-10-23",
+                "status": "In behandeling",
+                "priority": "Hoog",
+                "cost": 7400,
+                "complexity": 6,
+                "sprintStart": "2026-10-12",
+                "sprintDays": 10,
+                "noteLog": [
+                  {
+                    "id": "demo-n6",
+                    "text": "APNs certificates renewed. Android channel config done; iOS pending entitlement approval from Apple.",
+                    "date": "2026-10-14T15:10:00.000Z",
+                    "dagboek": true,
+                    "statusRapport": false,
+                    "afwijkingenRapport": false
+                  }
+                ],
+                "notes": "APNs certificates renewed. Android channel config done; iOS pending entitlement approval from Apple.",
+                "resources": [
+                  {
+                    "rid": "res-demo-p2-3",
+                    "qty": 98.7
+                  }
+                ],
+                "_wbs": "2.1.1"
+              },
+              {
+                "id": "demo-p2-c2-t1-a2",
+                "title": "Notification preferences screen",
+                "assignee": "Pieter Jansen",
+                "startDate": "2026-10-26",
+                "deadline": "2026-11-06",
+                "status": "Open",
+                "priority": "Normaal",
+                "cost": 4800,
+                "complexity": 4,
+                "sprintStart": "2026-10-26",
+                "sprintDays": 10,
+                "noteLog": [],
+                "notes": "",
+                "resources": [
+                  {
+                    "rid": "res-demo-p2-4",
+                    "qty": 64
+                  }
+                ],
+                "_wbs": "2.1.2"
+              },
+              {
+                "id": "demo-p2-c2-t1-a3",
+                "title": "Segmentation rules engine",
+                "assignee": "Marcus Webb",
+                "startDate": "2026-10-26",
+                "deadline": "2026-11-13",
+                "status": "Open",
+                "priority": "Hoog",
+                "cost": 8600,
+                "complexity": 7,
+                "sprintStart": "2026-10-26",
+                "sprintDays": 10,
+                "noteLog": [],
+                "notes": "",
+                "resources": [
+                  {
+                    "rid": "res-demo-p2-2",
+                    "qty": 114.7
+                  }
+                ],
+                "_wbs": "2.1.3"
+              }
+            ],
+            "_wbs": "2.1"
+          },
+          {
+            "id": "demo-p2-c2-t2",
+            "title": "QA & Hardening",
+            "collapsed": true,
+            "activities": [
+              {
+                "id": "demo-p2-c2-t2-a1",
+                "title": "Regression test suite R2",
+                "assignee": "Nina Kowalski",
+                "startDate": "2026-11-09",
+                "deadline": "2026-11-20",
+                "status": "Open",
+                "priority": "Normaal",
+                "cost": 5200,
+                "complexity": 5,
+                "sprintStart": "2026-11-09",
+                "sprintDays": 10,
+                "noteLog": [],
+                "notes": "",
+                "resources": [
+                  {
+                    "rid": "res-demo-p2-5",
+                    "qty": 69.3
+                  }
+                ],
+                "_wbs": "2.2.1"
+              }
+            ],
+            "_wbs": "2.2"
+          }
+        ],
+        "activities": []
+      },
+      {
+        "id": "demo-p2-c3",
+        "type": "stream",
+        "title": "Continuous Improvements",
+        "collapsed": true,
+        "tasks": [
+          {
+            "id": "demo-p2-c3-t1",
+            "title": "App Store Health",
+            "collapsed": true,
+            "activities": [
+              {
+                "id": "demo-p2-c3-t1-a1",
+                "title": "Crash rate under 0.5% — Firebase tuning",
+                "assignee": "Nina Kowalski",
+                "startDate": "2026-10-05",
+                "deadline": "2026-10-16",
+                "status": "Geblokkeerd",
+                "priority": "Hoog",
+                "cost": 2400,
+                "complexity": 5,
+                "sprintStart": "",
+                "sprintDays": 0,
+                "noteLog": [
+                  {
+                    "id": "demo-n7",
+                    "text": "BLOCKED: waiting for Firebase project permissions from IT Security. Escalated on 12-10, no response yet.",
+                    "date": "2026-10-12T08:40:00.000Z",
+                    "dagboek": true,
+                    "statusRapport": false,
+                    "afwijkingenRapport": true
+                  }
+                ],
+                "notes": "BLOCKED: waiting for Firebase project permissions from IT Security. Escalated on 12-10, no response yet.",
+                "resources": [
+                  {
+                    "rid": "res-demo-p2-5",
+                    "qty": 32
+                  }
+                ],
+                "_wbs": "3.1.1"
+              },
+              {
+                "id": "demo-p2-c3-t1-a2",
+                "title": "Store listing refresh (screenshots + copy)",
+                "assignee": "Lisa Chen",
+                "startDate": "2026-11-02",
+                "deadline": "2026-11-06",
+                "status": "Open",
+                "priority": "Laag",
+                "cost": 900,
+                "complexity": 2,
+                "sprintStart": "",
+                "sprintDays": 0,
+                "noteLog": [],
+                "notes": "",
+                "resources": [
+                  {
+                    "rid": "res-demo-p2-1",
+                    "qty": 12
+                  }
+                ],
+                "_wbs": "3.1.2"
+              }
+            ],
+            "_wbs": "3.1"
+          }
+        ],
+        "activities": []
+      }
+    ],
+    "resources": [
+      {
+        "id": "res-demo-p2-1",
+        "name": "Lisa Chen",
+        "type": "hour",
+        "unitCost": 75
+      },
+      {
+        "id": "res-demo-p2-2",
+        "name": "Marcus Webb",
+        "type": "hour",
+        "unitCost": 75
+      },
+      {
+        "id": "res-demo-p2-3",
+        "name": "Ana García",
+        "type": "hour",
+        "unitCost": 75
+      },
+      {
+        "id": "res-demo-p2-4",
+        "name": "Pieter Jansen",
+        "type": "hour",
+        "unitCost": 75
+      },
+      {
+        "id": "res-demo-p2-5",
+        "name": "Nina Kowalski",
+        "type": "hour",
+        "unitCost": 75
+      }
+    ]
+  },
+  {
+    "id": "demo-p3",
+    "name": "ERP Migration — Finance Module",
+    "collapsed": true,
+    "details": {
+      "client": "Group Finance / CFO Office",
+      "manager": "David Okafor",
+      "budgetCode": "FIN-ERP-0917",
+      "scope": "Migrate the finance module from legacy ERP to the cloud platform. Includes GL, AP/AR and reporting. Data retention: 7 fiscal years. Excludes payroll.",
+      "baseline": {
+        "time": 0,
+        "budget": 240000,
+        "quality": ""
+      },
+      "actual": {
+        "time": 0,
+        "budget": 0,
+        "quality": "slecht",
+        "qualityNote": "Data quality issues in legacy vendor master data; cleansing effort underestimated by ~40%."
+      },
+      "team": [
+        {
+          "name": "David Okafor",
+          "role": "Project Manager"
+        },
+        {
+          "name": "Ingrid Bäckström",
+          "role": "Finance Lead"
+        },
+        {
+          "name": "Omar Haddad",
+          "role": "Integration Architect"
+        },
+        {
+          "name": "Sophie Martin",
+          "role": "Data Migration Specialist"
+        },
+        {
+          "name": "Kevin Brown",
+          "role": "Test Coordinator"
+        }
+      ],
+      "locations": "https://sharepoint.acme.com/sites/erp-migration\n\\\\fileserver\\finance\\erp-migration\\runbooks"
+    },
+    "containers": [
+      {
+        "id": "demo-p3-c1",
+        "type": "fase",
+        "title": "Initiation & Setup",
+        "collapsed": true,
+        "tasks": [
+          {
+            "id": "demo-p3-c1-t1",
+            "title": "Foundation",
+            "collapsed": true,
+            "activities": [
+              {
+                "id": "demo-p3-c1-t1-a1",
+                "title": "Project charter & governance setup",
+                "assignee": "David Okafor",
+                "startDate": "2026-08-17",
+                "deadline": "2026-08-28",
+                "status": "Gereed",
+                "priority": "Hoog",
+                "cost": 5500,
+                "complexity": 3,
+                "sprintStart": "",
+                "sprintDays": 0,
+                "noteLog": [],
+                "notes": "",
+                "resources": [
+                  {
+                    "rid": "res-demo-p3-1",
+                    "qty": 73.3
+                  }
+                ],
+                "_wbs": "1.1.1"
+              },
+              {
+                "id": "demo-p3-c1-t1-a2",
+                "title": "Cloud environment provisioning",
+                "assignee": "Omar Haddad",
+                "startDate": "2026-08-31",
+                "deadline": "2026-09-18",
+                "status": "Gereed",
+                "priority": "Hoog",
+                "cost": 12000,
+                "complexity": 6,
+                "sprintStart": "",
+                "sprintDays": 0,
+                "noteLog": [
+                  {
+                    "id": "demo-n8",
+                    "text": "Dev/Test/Prod environments live. Network peering approved after security review.",
+                    "date": "2026-09-17T13:00:00.000Z",
+                    "dagboek": true,
+                    "statusRapport": true,
+                    "afwijkingenRapport": false
+                  }
+                ],
+                "notes": "Dev/Test/Prod environments live. Network peering approved after security review.",
+                "resources": [
+                  {
+                    "rid": "res-demo-p3-3",
+                    "qty": 160
+                  }
+                ],
+                "_wbs": "1.1.2"
+              }
+            ],
+            "_wbs": "1.1"
+          }
+        ],
+        "activities": []
+      },
+      {
+        "id": "demo-p3-c2",
+        "type": "fase",
+        "title": "Data Migration",
+        "collapsed": true,
+        "tasks": [
+          {
+            "id": "demo-p3-c2-t1",
+            "title": "Master Data",
+            "collapsed": true,
+            "activities": [
+              {
+                "id": "demo-p3-c2-t1-a1",
+                "title": "Vendor master data cleansing",
+                "assignee": "Sophie Martin",
+                "startDate": "2026-09-21",
+                "deadline": "2026-10-02",
+                "status": "In behandeling",
+                "priority": "Kritiek",
+                "cost": 18500,
+                "complexity": 8,
+                "sprintStart": "",
+                "sprintDays": 0,
+                "noteLog": [
+                  {
+                    "id": "demo-n9",
+                    "text": "Duplicate rate is 23% instead of the estimated 8%. Cleansing effort +40%. Deadline moved from 2026-10-02 to 2026-10-30.",
+                    "date": "2026-10-02T17:20:00.000Z",
+                    "dagboek": true,
+                    "statusRapport": true,
+                    "afwijkingenRapport": true
+                  },
+                  {
+                    "id": "demo-n10",
+                    "text": "Cleansing at 55%. Two extra data stewards added from Finance Ops.",
+                    "date": "2026-10-14T09:30:00.000Z",
+                    "dagboek": true,
+                    "statusRapport": true,
+                    "afwijkingenRapport": false
+                  }
+                ],
+                "notes": "Duplicate rate is 23% instead of the estimated 8%. Cleansing effort +40%. Deadline moved from 2026-10-02 to 2026-10-30.\nCleansing at 55%. Two extra data stewards added from Finance Ops.",
+                "resources": [
+                  {
+                    "rid": "res-demo-p3-4",
+                    "qty": 246.7
+                  }
+                ],
+                "_wbs": "2.1.1"
+              },
+              {
+                "id": "demo-p3-c2-t1-a2",
+                "title": "Chart of accounts mapping",
+                "assignee": "Ingrid Bäckström",
+                "startDate": "2026-10-05",
+                "deadline": "2026-10-30",
+                "status": "In behandeling",
+                "priority": "Hoog",
+                "cost": 9800,
+                "complexity": 6,
+                "sprintStart": "",
+                "sprintDays": 0,
+                "noteLog": [],
+                "notes": "",
+                "resources": [
+                  {
+                    "rid": "res-demo-p3-2",
+                    "qty": 130.7
+                  }
+                ],
+                "_wbs": "2.1.2"
+              }
+            ],
+            "_wbs": "2.1"
+          },
+          {
+            "id": "demo-p3-c2-t2",
+            "title": "Transactional Data",
+            "collapsed": true,
+            "activities": [
+              {
+                "id": "demo-p3-c2-t2-a1",
+                "title": "Open AP/AR items extraction",
+                "assignee": "Sophie Martin",
+                "startDate": "2026-11-02",
+                "deadline": "2026-11-13",
+                "status": "Open",
+                "priority": "Hoog",
+                "cost": 11400,
+                "complexity": 6,
+                "sprintStart": "",
+                "sprintDays": 0,
+                "noteLog": [],
+                "notes": "",
+                "resources": [
+                  {
+                    "rid": "res-demo-p3-4",
+                    "qty": 152
+                  }
+                ],
+                "_wbs": "2.2.1"
+              },
+              {
+                "id": "demo-p3-c2-t2-a2",
+                "title": "Trial migration run 1 (GL history)",
+                "assignee": "Omar Haddad",
+                "startDate": "2026-11-16",
+                "deadline": "2026-12-04",
+                "status": "Open",
+                "priority": "Kritiek",
+                "cost": 22000,
+                "complexity": 9,
+                "sprintStart": "",
+                "sprintDays": 0,
+                "noteLog": [],
+                "notes": "",
+                "resources": [
+                  {
+                    "rid": "res-demo-p3-3",
+                    "qty": 293.3
+                  }
+                ],
+                "_wbs": "2.2.2"
+              }
+            ],
+            "_wbs": "2.2"
+          }
+        ],
+        "activities": []
+      },
+      {
+        "id": "demo-p3-c3",
+        "type": "fase",
+        "title": "Testing & Cutover",
+        "collapsed": true,
+        "tasks": [
+          {
+            "id": "demo-p3-c3-t1",
+            "title": "Validation",
+            "collapsed": true,
+            "activities": [
+              {
+                "id": "demo-p3-c3-t1-a1",
+                "title": "Reconciliation test plan",
+                "assignee": "Kevin Brown",
+                "startDate": "2026-10-19",
+                "deadline": "2026-11-06",
+                "status": "Open",
+                "priority": "Hoog",
+                "cost": 7600,
+                "complexity": 5,
+                "sprintStart": "",
+                "sprintDays": 0,
+                "noteLog": [],
+                "notes": "",
+                "resources": [
+                  {
+                    "rid": "res-demo-p3-5",
+                    "qty": 101.3
+                  }
+                ],
+                "_wbs": "3.1.1"
+              },
+              {
+                "id": "demo-p3-c3-t1-a2",
+                "title": "Parallel run — fiscal period close",
+                "assignee": "Ingrid Bäckström",
+                "startDate": "2027-01-04",
+                "deadline": "2027-01-29",
+                "status": "Open",
+                "priority": "Kritiek",
+                "cost": 31000,
+                "complexity": 9,
+                "sprintStart": "",
+                "sprintDays": 0,
+                "noteLog": [],
+                "notes": "",
+                "resources": [
+                  {
+                    "rid": "res-demo-p3-2",
+                    "qty": 413.3
+                  }
+                ],
+                "_wbs": "3.1.2"
+              },
+              {
+                "id": "demo-p3-c3-t1-a3",
+                "title": "Cutover rehearsal & go/no-go",
+                "assignee": "David Okafor",
+                "startDate": "2027-02-01",
+                "deadline": "2027-02-12",
+                "status": "Open",
+                "priority": "Kritiek",
+                "cost": 15000,
+                "complexity": 7,
+                "sprintStart": "",
+                "sprintDays": 0,
+                "noteLog": [],
+                "notes": "",
+                "resources": [
+                  {
+                    "rid": "res-demo-p3-1",
+                    "qty": 200
+                  }
+                ],
+                "_wbs": "3.1.3"
+              }
+            ],
+            "_wbs": "3.1"
+          }
+        ],
+        "activities": []
+      }
+    ],
+    "resources": [
+      {
+        "id": "res-demo-p3-1",
+        "name": "David Okafor",
+        "type": "hour",
+        "unitCost": 75
+      },
+      {
+        "id": "res-demo-p3-2",
+        "name": "Ingrid Bäckström",
+        "type": "hour",
+        "unitCost": 75
+      },
+      {
+        "id": "res-demo-p3-3",
+        "name": "Omar Haddad",
+        "type": "hour",
+        "unitCost": 75
+      },
+      {
+        "id": "res-demo-p3-4",
+        "name": "Sophie Martin",
+        "type": "hour",
+        "unitCost": 75
+      },
+      {
+        "id": "res-demo-p3-5",
+        "name": "Kevin Brown",
+        "type": "hour",
+        "unitCost": 75
+      }
+    ]
+  }
+]

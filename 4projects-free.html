@@ -503,10 +503,15 @@
       margin-right: auto;
     }
     @media print {
-      body > *:not(.report-overlay) {
+      /* #82: overlay kan zowel direct onder body als in #mainWrap zitten */
+      body > *:not(.report-overlay):not(#mainWrap) {
+        display: none !important;
+      }
+      #mainWrap > *:not(.report-overlay) {
         display: none !important;
       }
       .report-overlay {
+        display: block !important;
         position: static;
         padding: 0;
         background: white;
@@ -858,6 +863,7 @@
     .gantt-row:hover .gantt-name {
       background: var(--btn-bg);
     }
+    .btn.gantt-menubtn { padding: 0 5px; font-size: 10px; margin-left: 4px; vertical-align: middle; }
     .gantt-cols {
       position: sticky; left: 250px; z-index: 9;
       display: flex; flex-shrink: 0; width: 275px; align-self: stretch;
@@ -1197,6 +1203,9 @@
       margin-left: auto;
     }
     .contact-actions .btn { padding: 1px 8px; font-size: 12px; }
+    /* #54: klikbare behandelaar-naam -> contactkaart */
+    .contact-link { cursor: pointer; }
+    .contact-link:hover { text-decoration: underline; color: #1f6feb; }
     .contact-group {
       margin-bottom: 12px;
     }
@@ -1770,6 +1779,10 @@
             <option value='day' data-i18n='day_view'>Dagweergave</option>
             <option value='week' data-i18n='week_view'>Weekweergave (W1-W52)</option>
             <option value='month' data-i18n='month_view'>Maandweergave</option>
+            <option value='dec' data-i18n='dec_view'>10-dagenweergave</option>
+            <option value='quarter' data-i18n='quarter_view'>Kwartaalweergave</option>
+            <option value='half' data-i18n='half_view'>Halfjaarweergave</option>
+            <option value='year' data-i18n='year_view'>Jaarweergave</option>
           </select>
         </div>
       </div>
@@ -1813,6 +1826,11 @@
   <div id='contactsView' class='view-section'>
     <div class='contacts-toolbar'>
       <input id='contactSearch' data-i18n-ph='contacts_search' placeholder='Zoeken...' oninput='debouncedRenderContacts()'>
+      <label style='display:flex; align-items:center; gap:4px; font-size:12px; white-space:nowrap'><input type='checkbox' id='ctSelAll' onchange='ctSelAllToggle()'><span data-i18n='ct_sel_all'>Alles</span></label>
+      <button class='btn' onclick='ctMailList()' data-i18n-title='ct_mail_tip' title='Maillijst'>✉️</button>
+      <button class='btn' onclick='ctCsvFile.click()' data-i18n-title='ct_import_tip' title='Importeer CSV'>⬆️</button>
+      <input type='file' id='ctCsvFile' accept='.csv,text/csv' style='display:none' onchange='contactsImport(this)'>
+      <button class='btn' onclick='contactsExport()' data-i18n-title='ct_export_tip' title='Exporteer CSV'>⬇️</button>
       <button class='btn btn-primary' onclick='openContactModal()' data-i18n='contact_add'>+ Contact</button>
     </div>
     <div id='contactsList' class='contacts-list'></div>
@@ -1842,9 +1860,10 @@
       <div class='modal-row res-grid'><label>Type</label><select id='resMType'></select></div>
       <div class='modal-row res-grid'>
         <label>EUR / VAT%</label>
-        <div style='display:flex;gap:8px'><input id='resMCost' type='number' min='0' step='0.01' style='flex:1'><input id='resMVat' type='number' min='0' step='1' style='width:80px'></div>
+        <div style='display:flex;gap:8px'><input id='resMCost' type='text' inputmode='decimal' style='flex:1'><input id='resMVat' type='number' min='0' step='1' style='width:80px'></div>
       </div>
       <div class='modal-row res-grid'><label>Contract ref</label><input id='resMRef' type='text'></div>
+      <div class='modal-row res-grid'><label data-i18n='res_cat'>Categorie</label><input id='resMCat' type='text' list='resCatList' autocomplete='off'><datalist id='resCatList'></datalist></div>
       <div class='modal-row res-grid'><label data-i18n='res_cc'>Kostenplaats</label><input id='resMCC' type='text' autocomplete='off'></div>
       <div class='modal-row res-grid'><label data-i18n='res_remarks'>Opmerkingen</label><textarea id='resMRem' rows='2'></textarea></div>
       <div class='modal-buttons'>
@@ -1864,7 +1883,7 @@
     <div style='display:flex; gap:10px; align-items:center; flex-wrap:wrap; padding:6px 0 10px; font-size:12.5px'>
       <span id='blModes'></span>
       <span style='opacity:.65' data-i18n='bl_start'>Sprint start</span>
-      <input type='date' id='blStart' style='padding:3px 6px' onchange='renderBacklog()'>
+      <input type='text' data-dinp id='blStart' style='padding:3px 6px;width:9.5em;flex:none' onchange='renderBacklog()'>
       <span style='opacity:.65' data-i18n='bl_days'>Duur (wd)</span>
       <input type='number' id='blDays' min='1' value='10' style='width:60px; padding:3px 6px'>
     </div>
@@ -1904,7 +1923,7 @@
           </div>
           <div>
             <label data-i18n='assignee'>Behandelaar</label>
-            <div style='display:flex; gap:4px'><select id='aAssignee' style='flex:1'></select><button class='btn' onclick='openContactModal()' title='Nieuw contact'>+</button></div>
+            <div style='display:flex; gap:4px'><select id='aAssignee' style='flex:1'></select><button class='btn' onclick='openAssigneeContact()' data-i18n-title='tip_open_contact' title='Contactkaart openen'>👤</button><button class='btn' onclick='openContactModal()' data-i18n-title='tip_new_contact' title='Nieuw contact'>+</button></div>
           </div>
         </div>
         <div class='modal-row' style='align-items:center'>
@@ -1916,11 +1935,11 @@
         <div class='modal-row'>
           <div>
             <label data-i18n='start_date'>Startdatum</label>
-            <input id='aStart' type='date'>
+            <input id='aStart' type='text' data-dinp>
           </div>
           <div>
             <label data-i18n='deadline'>Deadline</label>
-            <input id='aDeadline' type='date'>
+            <input id='aDeadline' type='text' data-dinp>
           </div>
         </div>
         <div class='modal-row'>
@@ -1949,7 +1968,7 @@
         <div class='modal-row'>
           <div>
             <label data-i18n='sprint_start'>Sprint startdatum</label>
-            <input id='aSprintStart' type='date'>
+            <input id='aSprintStart' type='text' data-dinp>
           </div>
           <div>
             <label data-i18n='sprint_days'>Sprint duur (werkdagen)</label>
@@ -1980,7 +1999,7 @@
       </div>
         <div id='aTabDep' style='display:none'>
         <label data-i18n='dep_label'>🔗 Afhankelijk van (Voorgangers)</label>
-        <select id='aDeps'></select>
+        <div style='display:flex;gap:6px;align-items:center'><select id='aDeps' style='flex:1'></select><button class='btn' type='button' title='' data-i18n-title='dep_clear_tip' onclick='document.getElementById("aDeps").value=""' style='padding:3px 8px'>✕</button></div>
         <div style='font-size:11px; opacity:0.7; margin-top:2px' data-i18n='dep_hint_single'>1 voorganger per item; kind.start >= ouder.eind</div>
         <div id='aChildren' style='font-size:12px; margin:6px 0 10px'></div>
         </div>
@@ -2086,11 +2105,11 @@
           <div class='baseline-section-title'><span data-i18n='planning'>Planning</span> <span style='font-size:11px; opacity:0.6; font-weight:normal' data-i18n='auto_calc'>(dynamisch berekend uit activiteiten)</span></div>
           <div class='baseline-row'>
             <div class='baseline-item'>
-              <div class='baseline-item-label' data-i18n='proj_start'>Project startdatum</div>
+              <div class='baseline-item-label' data-i18n='start_date'>Startdatum</div>
               <div class='baseline-value' id='pdPlanStart'>-</div>
             </div>
             <div class='baseline-item'>
-              <div class='baseline-item-label' data-i18n='proj_deadline'>Project deadline</div>
+              <div class='baseline-item-label' data-i18n='deadline'>Deadline</div>
               <div class='baseline-value' id='pdPlanEnd'>-</div>
             </div>
           </div>
@@ -2214,7 +2233,7 @@
         <label style='margin-top:10px' data-i18n='scope'>Scope</label>
         <textarea id='tScope' rows='4'></textarea>
         <label style='margin-top:12px' data-i18n='dep_label'>🔗 Afhankelijk van (Voorgangers)</label>
-        <select id='tDeps'></select>
+        <div style='display:flex;gap:6px;align-items:center'><select id='tDeps' style='flex:1'></select><button class='btn' type='button' title='' data-i18n-title='dep_clear_tip' onclick='document.getElementById("tDeps").value=""' style='padding:3px 8px'>✕</button></div>
         <div style='font-size:11px; opacity:0.7; margin-top:2px' data-i18n='dep_hint_single'>1 voorganger per item</div>
       </div>
       <div class='modal-buttons'>
@@ -2427,10 +2446,11 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       </div>
       <div class='modal-content'>
         <div style='display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px'>
-          <label data-i18n='rr_from'>Van</label><input type='date' id='rrFrom'>
-          <label data-i18n='rr_to'>Tot</label><input type='date' id='rrTo'>
+          <label data-i18n='rr_from'>Van</label><input type='text' data-dinp id='rrFrom'>
+          <label data-i18n='rr_to'>Tot</label><input type='text' data-dinp id='rrTo'>
           <button class='btn btn-primary' onclick='genResReport()' data-i18n='rr_gen'>Genereer</button>
           <button class='btn' onclick='printResReport()' data-i18n='rr_print'>Print</button>
+          <button class='btn' onclick='exportResReport()' data-i18n-title='rr_csv_tip' title='Exporteer CSV'>⬇️ CSV</button>
         </div>
         <div id='rrBody' class='finmask'></div>
       </div>
@@ -2451,8 +2471,26 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         <div id='setKanbanList'></div>
         <h4 style='margin:12px 0 4px; font-size:12px; text-transform:uppercase; letter-spacing:.4px; opacity:.65' data-i18n='set_display'>Weergave</h4>
         <label style='display:flex;gap:6px;align-items:center;padding:1px 0;font-size:11.5px;cursor:pointer;margin-top:0;font-weight:normal'><input type='checkbox' id='setAutoWbs' style='width:auto;margin:0'><span data-i18n='set_wbs'>Automatische WBS-nummering</span></label>
+        <div style='display:flex;gap:6px;align-items:center;padding:3px 0;font-size:11.5px'>
+          <span data-i18n='set_datefmt'>Datumopmaak</span>
+          <select id='setDateFmt' style='flex:1;padding:4px 6px'>
+            <option value='iso'>jjjj-mm-dd</option>
+            <option value='eu'>dd-mm-jjjj</option>
+            <option value='us'>mm-dd-jjjj</option>
+          </select>
+        </div>
         <h4 style='margin:12px 0 4px; font-size:12px; text-transform:uppercase; letter-spacing:.4px; opacity:.65' data-i18n='sb_privacy'>Privacy</h4>
         <label style='display:flex;gap:6px;align-items:center;padding:1px 0;font-size:11.5px;cursor:pointer;margin-top:0;font-weight:normal'><input type='checkbox' id='setHideFin' style='width:auto;margin:0'><span data-i18n='set_fin'>Financiële data verbergen</span></label>
+        <h4 style='margin:12px 0 4px; font-size:12px; text-transform:uppercase; letter-spacing:.4px; opacity:.65' data-i18n='set_audience'>Doelgroep / terminologie</h4>
+        <select id='setAudience' style='width:100%;padding:5px 8px' onchange='document.getElementById("audCustomList").style.display=this.value==="custom"?"block":"none"'>
+          <option value='project' data-i18n='aud_project'>Projectbeheer (standaard)</option>
+          <option value='client' data-i18n='aud_client'>Klant & opdracht</option>
+          <option value='custom' data-i18n='aud_custom'>Aangepast…</option>
+        </select>
+        <div id='audCustomList' style='display:none;margin-top:6px'>
+          <div style='font-size:11px;opacity:.65;margin-bottom:4px' data-i18n='aud_hint'>Eigen termen — meervoud wordt automatisch gevormd</div>
+          <div id='audCustomInputs' style='display:grid;grid-template-columns:1fr 1fr;gap:6px'></div>
+        </div>
       </div>
       <div class='modal-buttons'>
         <button class='btn' onclick='closeSetModal()' data-i18n='close'>Sluiten</button>
@@ -2665,9 +2703,10 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
   <div style='text-align:center; font-size:11px; opacity:0.6; margin-top:4px' data-i18n='shortcuts_info'>Shortcuts: Ctrl+N=Nieuw project, Esc=Modal sluiten</div>
 
   <div class='footer'>
-    <span>📋 <b>4projects.free</b> — <span data-i18n='by_line'>Design NLITS - Coding DEVIN AI - V4.0</span> · © 2026 C.C.R Poirot / NLITS · <a href='#' onclick='openLegalModal(); return false' style='color:inherit; text-decoration:underline'>⚖️ Legal</a></span>
-    <span><span data-i18n='version'>Versie:</span> <span id='versionNumber'></span> <span class='storage-badge'>☁️ 4projects.pro</span></span>
-  </div>
+    <span id='versionNumber'></span><a href='#' onclick='openLegalModal(); return false' style='color:inherit; text-decoration:underline'>⚖️ Legal</a></span>
+    <span><span  <span class='storage-badge'><button class='btn' onclick="window.open('./4projectsnotes/index.html')" data-i18n-title='tip_help' title='4projects Notes'>🌐Notes</button><button class='btn' onclick="window.open('./4projectsboard/index.html')" data-i18n-title='tip_help' title='4projects Board'>🌐White board</button></span></span>
+    
+ </div>
 
   <script>
     // Surface uncaught JS errors visibly (support/debug in production)
@@ -2911,9 +2950,80 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       return count;
     }
 
+    // #87: gebruikerskeuze datumopmaak — 'iso' (jjjj-mm-dd) | 'eu' (dd-mm-jjjj) | 'us' (mm-dd-jjjj)
+    let dateFmt = 'iso';
+    function fmtISODate(v) {
+      if (!v) return '';
+      const d = v instanceof Date ? v : parseLocalISO(String(v).slice(0, 10));
+      if (!d || isNaN(d.getTime())) return String(v);
+      const dd = String(d.getDate()).padStart(2, '0'), mm = String(d.getMonth() + 1).padStart(2, '0'), yy = d.getFullYear();
+      if (dateFmt === 'eu') return `${dd}-${mm}-${yy}`;
+      if (dateFmt === 'us') return `${mm}-${dd}-${yy}`;
+      return `${yy}-${mm}-${dd}`;
+    }
     function fmtDate(d) {
       if (!d) return '';
-      return localISODate(d);
+      return fmtISODate(d);
+    }
+    const dateFmtHint = () => dateFmt === 'eu' ? 'dd-mm-jjjj' : dateFmt === 'us' ? 'mm-dd-jjjj' : 'jjjj-mm-dd';
+    // #81: typen in gekozen formaat (- / . als scheiding); ISO wordt altijd geaccepteerd
+    function parseDateInput(v) {
+      v = String(v || '').trim();
+      if (!v) return '';
+      let m = v.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);
+      if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+      m = v.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/);
+      if (!m) return null;
+      let dd, mm;
+      if (dateFmt === 'us') { mm = +m[1]; dd = +m[2]; } else { dd = +m[1]; mm = +m[2]; }
+      if (mm > 12 && dd <= 12) { const s = dd; dd = mm; mm = s; } // omgedraaid getypt
+      if (dd < 1 || dd > 31 || mm < 1 || mm > 12) return null;
+      return `${m[3]}-${String(mm).padStart(2, '0')}-${String(dd).padStart(2, '0')}`;
+    }
+    const dateInpVal = id => { const el = document.getElementById(id); return el ? parseDateInput(el.value) : ''; };
+    function setDateInpVal(el, iso) { if (el) { el.value = iso ? fmtISODate(iso) : ''; el.placeholder = dateFmtHint(); } }
+    // #87: elk datumveld krijgt een 📅-knop die de native kalender opent (typen blijft ook werken)
+    function applyDateFmt() {
+      document.querySelectorAll('input[data-dinp]').forEach(el => {
+        el.placeholder = dateFmtHint();
+        if (el.parentElement && el.parentElement.classList.contains('dinp-wrap')) return;
+        const w = document.createElement('span');
+        w.className = 'dinp-wrap';
+        // alleen in modals volle breedte; in toolbars/inline rijen krimpt de wrapper naar de input
+        w.style.cssText = 'display:inline-flex;gap:4px;align-items:center;' + (el.closest('.modalbox') ? 'width:100%' : 'vertical-align:middle');
+        el.parentElement.insertBefore(w, el);
+        w.appendChild(el);
+        el.style.flex = '1';
+        el.style.minWidth = '0';
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'btn'; b.style.cssText = 'padding:3px 7px;flex:none';
+        b.innerHTML = '📅'; b.title = t('date_pick');
+        b.onclick = () => openDatePicker(el);
+        w.appendChild(b);
+      });
+    }
+    // gedeelde onzichtbare date-input op de plek van het veld -> native picker ankerend op het veld
+    function openDatePicker(el) {
+      let p = document.getElementById('dinpHidden');
+      if (!p) {
+        p = document.createElement('input');
+        p.type = 'date'; p.id = 'dinpHidden';
+        document.body.appendChild(p);
+        p.addEventListener('change', () => {
+          const tgt = window._dinpTarget;
+          if (tgt && p.value) {
+            tgt.value = fmtISODate(p.value);
+            tgt.dispatchEvent(new Event('input', { bubbles: true }));
+            tgt.dispatchEvent(new Event('change', { bubbles: true }));
+          }
+        });
+      }
+      const r = el.getBoundingClientRect();
+      p.style.cssText = `position:fixed;left:${Math.max(0, r.right - 26)}px;top:${r.top}px;width:26px;height:${r.height}px;opacity:0;padding:0;border:none;z-index:2147483647`;
+      window._dinpTarget = el;
+      p.value = parseDateInput(el.value) || localISODate(new Date());
+      if (p.showPicker) { try { p.showPicker(); return; } catch (e) {} }
+      p.focus(); p.click();
     }
     // B7: local-timezone date string (toISOString() is UTC and shifts dates near midnight)
     function localISODate(d) {
@@ -2982,6 +3092,9 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     function fmtMoney(n) {
       return '€' + (n || 0).toLocaleString(loc(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
+    // #86: tarief altijd 2 decimalen tonen; komma-decimaal invoer accepteren
+    const fmtCost = n => (Math.round((+n || 0) * 100) / 100).toFixed(2);
+    const parseMoney = v => { const n = parseFloat(String(v == null ? '' : v).replace(/\s/g, '').replace(',', '.')); return isNaN(n) ? 0 : n; };
 
     // Tel werkdagen op bij een startdatum; de startdag telt als dag 1
     function addWorkdays(startStr, days) {
@@ -3038,7 +3151,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         sort_priority: 'Sorteer Prioriteit', sort_deadline: 'Sorteer Deadline', hide_done: 'Verberg voltooid',
         v_list: '📋 Lijstweergave', v_kanban: '📌 Kanbanbord', v_gantt: '📊 Gantt Chart', v_calendar: '📅 Agenda', rm_quarter: 'Kwartaal', rm_month: 'Maand',
         v_contacts: '👥 Contacten', v_diary: '📔 Dagboek', v_backlog: '📥 Scrumbord', v_problems: '⚠️ Probleem log',
-        st_Open: 'Open', 'st_In behandeling': 'In uitvoer', st_Geblokkeerd: 'Geblokkeerd', st_Nieuw: 'Nieuw', st_Ingepland: 'Ingepland', 'st_In uitvoer': 'In uitvoer', 'st_In test': 'In test', st_Voltooid: 'Voltooid', set_kanban: 'Kanbanbord — statussen', set_fin: 'Financiële data verbergen', set_display: 'Weergave', set_wbs: 'Automatische WBS-nummering', st_Gereed: 'Voltooid', support: 'Support', sup_d: 'Versie & updates', sup_p1: 'Wij werken continu aan verbetering en uitbreiding van onze producten.', sup_p2: 'Zorg daarom dat je altijd de nieuwste versie van 4Projects gebruikt. Deze kun je openen of downloaden van:', sup_cur: 'Je werkt momenteel met versie', sup_check: 'Controleer op updates', sup_site: 'Open website', sup_ok: 'Je gebruikt de nieuwste versie ✅', sup_new: 'Er is een nieuwere versie beschikbaar — open de site om bij te werken.', sup_off: 'Lokaal/offline: open www.4projects.pro voor de nieuwste versie.', sup_load: 'Nieuwe versie laden', sup_team: 'Het 4Projects — NLITS team',
+        st_Open: 'Open', 'st_In behandeling': 'In uitvoer', st_Geblokkeerd: 'Geblokkeerd', st_Nieuw: 'Nieuw', st_Ingepland: 'Ingepland', 'st_In uitvoer': 'In uitvoer', 'st_In test': 'In test', st_Voltooid: 'Voltooid', set_kanban: 'Kanbanbord — statussen', set_fin: 'Financiële data verbergen', set_display: 'Weergave', set_wbs: 'Automatische WBS-nummering', set_datefmt: 'Datumopmaak', date_invalid: 'Ongeldige datum — gebruik het gekozen opmaak (placeholder toont het voorbeeld)', date_pick: 'Kies datum', set_audience: 'Doelgroep / terminologie', aud_project: 'Projectbeheer (standaard)', aud_client: 'Klant & opdracht', aud_custom: 'Aangepast…', aud_hint: 'Eigen termen — meervoud wordt automatisch gevormd', st_Gereed: 'Voltooid', support: 'Support', sup_d: 'Versie & updates', sup_p1: 'Wij werken continu aan verbetering en uitbreiding van onze producten.', sup_p2: 'Zorg daarom dat je altijd de nieuwste versie van 4Projects gebruikt. Deze kun je openen of downloaden van:', sup_cur: 'Je werkt momenteel met versie', sup_check: 'Controleer op updates', sup_site: 'Open website', sup_ok: 'Je gebruikt de nieuwste versie ✅', sup_new: 'Er is een nieuwere versie beschikbaar — open de site om bij te werken.', sup_off: 'Lokaal/offline: open www.4projects.pro voor de nieuwste versie.', sup_load: 'Nieuwe versie laden', sup_team: 'Het 4Projects — NLITS team',
         milestone: '🎯 Mijlpaal', milestone_hint: 'Alleen deadline, geen tijdsbalk', milestones: 'Mijlpalen',
         dep_label: '🔗 Afhankelijk van (Voorgangers)', dep_hint_multi: 'Ctrl+klik = meerdere selecteren',
         desc_scope: 'Beschrijving (scope)', desc_short: 'Omschrijving', desc_short_hint: 'Korte tekst — max. 2 regels zichtbaar in de lijst', expand_all: '⏷ Alles uitklappen', collapse_all: '⏵ Alles inklappen',
@@ -3072,7 +3185,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         del_frs: 'Weet je zeker dat je deze Fase/Release/Stream en alle taken/activiteiten wilt verwijderen?',
         del_activity: 'Weet je zeker dat je deze activiteit wilt verwijderen?',
         del_contact: 'Weet je zeker dat je dit contact wilt verwijderen?',
-        contact_add: '+ Contact', contact_edit: 'Contact bewerken', contact_avail: 'Beschikbaarheid / Opmerkingen', res_cc: 'Kostenplaats',
+        contact_add: '+ Contact', contact_edit: 'Contact bewerken', contact_avail: 'Beschikbaarheid / Opmerkingen', res_cc: 'Kostenplaats', res_cat: 'Categorie', ct_sel_all: 'Alles', ct_mail_tip: 'E-mail geselecteerden (bcc)', ct_import_tip: 'Contacten importeren (CSV)', ct_export_tip: 'Contacten exporteren (CSV)', ct_mail_none: 'Geen e-mailadressen in de selectie', ct_import_done: '{a} nieuw, {u} bijgewerkt, {s} overgeslagen', ct_export_done: '{n} contacten geëxporteerd', ct_import_err: 'CSV-bestand kon niet gelezen worden',
         dept_company: 'Afdeling/Bedrijf', phone: 'Telefoon', email: 'Email',
         no_contacts: 'Geen contacten gevonden',
         client: 'Opdrachtgever', manager: 'Projectmanager', budgetcode: 'Budgetcode(s)',
@@ -3099,7 +3212,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         unknown: 'Onbekend', other: 'Overig', no_acts_day: 'Geen activiteiten op deze dag',
         today: 'Vandaag', prev: '◀ Vorige', next: 'Volgende ▶',
         day: 'Dag', week: 'Week', month: 'Maand',
-        day_view: 'Dagweergave', week_view: 'Weekweergave (W1-W52)', month_view: 'Maandweergave',
+        day_view: 'Dagweergave', week_view: 'Weekweergave (W1-W52)', month_view: 'Maandweergave', dec_view: '10-dagenweergave', quarter_view: 'Kwartaalweergave', half_view: 'Halfjaarweergave', year_view: 'Jaarweergave',
         add_frs: '+ F/R/S', add_task: '+ Taak', add_activity: '+ Activiteit', actions: 'Acties',
         tasks_count: 'taken', acts_count: 'activiteiten',
         no_projects: 'Nog geen projecten. Voeg er een toe!',
@@ -3113,18 +3226,18 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         to: 'naar',
         report_title: '📋 Statusrapport', date: 'Datum',
         general_status: 'Algemene status', progress: 'Voortgang',
-        overdue_n: 'Overtreden', projecttime_wd: 'Projecttijd (werkdagen)',
+        overdue_n: 'Overtreden', projecttime_wd: 'Doorlooptijd (werkdagen)',
         frs_overview: 'Fase / Release / Stream', tasks_n: 'Taken',
         baseline_vs_actual: 'Baseline vs Actueel', baseline_col: 'Baseline', actual_col: 'Actueel',
         time_row: 'Tijd', costs_row: 'Kosten', quality_row: 'Kwaliteit',
-        wd_projecttime: 'werkdagen (projecttijd)', total_costs: 'Totaal kosten:',
+        wd_projecttime: 'werkdagen (doorlooptijd)', total_costs: 'Totaal kosten:',
         status_notes: 'Status notities', no_notes: 'Geen notities',
         attention: 'Attentie punten',
         no_attention: 'Geen attentie punten — alles loopt volgens planning',
         version: 'Versie:', by_line: 'door NLITS en Devin AI',
         shortcuts_info: 'Sneltoetsen: Ctrl+N=Nieuw project, Esc=Modal sluiten',
         loading: 'Laden...', contacts_search: 'Zoeken...',
-        tip_close: 'Sluiten', tip_fullscreen: 'Fullscreen', tip_help: 'Handleiding openen',
+        tip_close: 'Sluiten', tip_fullscreen: 'Fullscreen', tip_help: 'Handleiding openen', tip_open_contact: 'Contactkaart openen', tip_new_contact: 'Nieuw contact',
         tip_toolbar: 'Toolbar in-/uitklappen', tip_main_fs: 'Volledig scherm (Esc om te verlaten)',
         filters: 'Filters', tip_autobackup: 'Automatische backup aan/uit',
         drag_reorder: 'Sleep om volgorde te wijzigen', acts_reordered: 'Volgorde aangepast',
@@ -3145,7 +3258,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         adm_code: 'Code', adm_uses: 'Gebruikt', adm_valid_until: 'Geldig t/m',
         adm_created_by: 'Aangemaakt door', adm_revoke: 'Intrekken', adm_no_invites: 'Geen uitnodigingscodes',
         adm_make_admin: 'Maak admin', adm_remove_admin: 'Admin-rechten intrekken',
-        pro_trusted: 'Vertrouwd lid', wipe_local: 'Wis lokale data', pfm_reassign: 'Eigenaar wijzigen', pfm_reassign_ok: 'Project-eigenaar gewijzigd', a_tab_plan: 'Planning', a_tab_dep: 'Relaties', a_tab_fin: 'Financieel', a_tab_note: 'Notities', logout: 'Afmelden', baseline_ac: 'Actuele kosten (AC)', dep_blocked: 'Start mag niet voor einde voorganger liggen - verbreek eerst de relatie', dep_hint_single: 'Max 1 voorganger; kind.start >= ouder.eind', dep_children: 'Afhankelijk van deze', res_title: 'Resources', res_name: 'Naam resource', res_contract: 'Contract-ref', res_remarks: 'Opmerkingen', res_t_hour: 'per uur', res_t_day: 'per dag', res_t_week: 'per week', res_t_month: 'per maand', res_t_onetime: 'eenmalig', rr_from: 'Van', rr_to: 'Tot', rr_gen: 'Genereer', rr_print: 'Print', rr_cc: 'Kostenplaats', rr_qty: 'Aantal', rr_rate: 'Tarief', rr_ex: 'Ex btw', rr_in: 'Incl btw', rr_empty: 'Geen resource-kosten in deze periode', res_type: 'Type', total: 'Totaal', cost_pv: 'Begrote kosten (PV)', cost_ac: 'Werkelijke kosten (AC)', cost_eac: 'Prognose (EAC)', fin_report: '💰 Financieel rapport', fin_scope: 'F/R/S', fin_done: '% gereed', fin_forecast: 'Prognose', pro_reset_pw: 'Wachtwoord resetten', pro_pick_member: '(kies lid...)', pd_tab_info: 'Info', pd_tab_hist: 'Historie', rename: 'Naam wijzigen', pmm_manage: 'Beheren', pmm_manage_hint: 'Leden beheren via Project info > Team', pro_member: 'Lid', pro_reviewer: 'Reviewer',
+        pro_trusted: 'Vertrouwd lid', wipe_local: 'Wis lokale data', pfm_reassign: 'Eigenaar wijzigen', pfm_reassign_ok: 'Project-eigenaar gewijzigd', a_tab_plan: 'Planning', a_tab_dep: 'Relaties', a_tab_fin: 'Financieel', a_tab_note: 'Notities', logout: 'Afmelden', baseline_ac: 'Actuele kosten (AC)', dep_blocked: 'Start mag niet voor einde voorganger liggen - verbreek eerst de relatie', dep_hint_single: 'Max 1 voorganger; kind.start >= ouder.eind', dep_none: '— geen (verbreek relatie) —', dep_clear_tip: 'Relatie verbreken', dep_children: 'Afhankelijk van deze', res_title: 'Resources', res_name: 'Naam resource', res_contract: 'Contract-ref', res_remarks: 'Opmerkingen', res_t_hour: 'per uur', res_t_day: 'per dag', res_t_week: 'per week', res_t_month: 'per maand', res_t_onetime: 'eenmalig', rr_from: 'Van', rr_to: 'Tot', rr_gen: 'Genereer', rr_print: 'Print', rr_csv_tip: 'Rapport exporteren als CSV', rr_csv_done: '{n} regels geëxporteerd', rr_cc: 'Kostenplaats', rr_qty: 'Aantal', rr_rate: 'Tarief', rr_ex: 'Ex btw', rr_in: 'Incl btw', rr_empty: 'Geen resource-kosten in deze periode', res_type: 'Type', total: 'Totaal', cost_pv: 'Begrote kosten (PV)', cost_ac: 'Werkelijke kosten (AC)', cost_eac: 'Prognose (EAC)', fin_report: '💰 Financieel rapport', fin_scope: 'F/R/S', fin_done: '% gereed', fin_forecast: 'Prognose', pro_reset_pw: 'Wachtwoord resetten', pro_pick_member: '(kies lid...)', pd_tab_info: 'Info', pd_tab_hist: 'Historie', rename: 'Naam wijzigen', pmm_manage: 'Beheren', pmm_manage_hint: 'Leden beheren via Project info > Team', pro_member: 'Lid', pro_reviewer: 'Reviewer',
         pro_member_only_assigned: 'Als lid mag je alleen activiteiten bewerken die aan jou zijn toegewezen.',
         pro_invite_pfname: 'Naam van het nieuwe portfolio:', pro_invite_msg_pfolio: 'Uitnodigingscode voor de portfoliomanager:',
         pro_invite_msg_pman: 'Uitnodigingscode voor de projectmanager:', pro_invite_msg_member: 'Uitnodigingscode voor teamleden:',
@@ -3185,7 +3298,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         sort_priority: 'Sort Priority', sort_deadline: 'Sort Deadline', hide_done: 'Hide completed',
         v_list: '📋 List view', v_kanban: '📌 Kanban board', v_gantt: '📊 Gantt chart', v_calendar: '📅 Calendar', rm_quarter: 'Quarter', rm_month: 'Month',
         v_contacts: '👥 Contacts', v_diary: '📔 Diary', v_backlog: '📥 Scrum board', v_problems: '⚠️ Problem log',
-        st_Open: 'Open', 'st_In behandeling': 'In progress', st_Geblokkeerd: 'Blocked', st_Nieuw: 'New', st_Ingepland: 'Planned', 'st_In uitvoer': 'In progress', 'st_In test': 'In test', st_Voltooid: 'Completed', set_kanban: 'Kanban board — statuses', set_fin: 'Hide financial data', set_display: 'Display', set_wbs: 'Automatic WBS numbering', st_Gereed: 'Done', support: 'Support', sup_d: 'Version & updates', sup_p1: 'We continuously work on improving and extending our products.', sup_p2: 'So make sure you always use the latest version of 4Projects. You can open or download it from:', sup_cur: 'You are currently using version', sup_check: 'Check for updates', sup_site: 'Open website', sup_ok: 'You are on the latest version ✅', sup_new: 'A newer version is available — open the site to update.', sup_off: 'Local/offline: open www.4projects.pro for the latest version.', sup_load: 'Load new version', sup_team: 'The 4Projects — NLITS team',
+        st_Open: 'Open', 'st_In behandeling': 'In progress', st_Geblokkeerd: 'Blocked', st_Nieuw: 'New', st_Ingepland: 'Planned', 'st_In uitvoer': 'In progress', 'st_In test': 'In test', st_Voltooid: 'Completed', set_kanban: 'Kanban board — statuses', set_fin: 'Hide financial data', set_display: 'Display', set_wbs: 'Automatic WBS numbering', set_datefmt: 'Date format', date_invalid: 'Invalid date — use the selected format (the placeholder shows an example)', date_pick: 'Pick a date', set_audience: 'Audience / terminology', aud_project: 'Project management (default)', aud_client: 'Customer & jobs', aud_custom: 'Custom…', aud_hint: 'Your own terms — plurals are formed automatically', st_Gereed: 'Done', support: 'Support', sup_d: 'Version & updates', sup_p1: 'We continuously work on improving and extending our products.', sup_p2: 'So make sure you always use the latest version of 4Projects. You can open or download it from:', sup_cur: 'You are currently using version', sup_check: 'Check for updates', sup_site: 'Open website', sup_ok: 'You are on the latest version ✅', sup_new: 'A newer version is available — open the site to update.', sup_off: 'Local/offline: open www.4projects.pro for the latest version.', sup_load: 'Load new version', sup_team: 'The 4Projects — NLITS team',
         milestone: '🎯 Milestone', milestone_hint: 'Deadline only, no time bar', milestones: 'Milestones',
         dep_label: '🔗 Depends on (Predecessors)', dep_hint_multi: 'Ctrl+click = multi-select',
         desc_scope: 'Description (scope)', desc_short: 'Description', desc_short_hint: 'Short text — max. 2 lines visible in the list', expand_all: '⏷ Expand all', collapse_all: '⏵ Collapse all',
@@ -3219,7 +3332,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         del_frs: 'Are you sure you want to delete this Phase/Release/Stream and all tasks/activities?',
         del_activity: 'Are you sure you want to delete this activity?',
         del_contact: 'Are you sure you want to delete this contact?',
-        contact_add: '+ Contact', contact_edit: 'Edit contact', contact_avail: 'Availability / Remarks', res_cc: 'Cost center',
+        contact_add: '+ Contact', contact_edit: 'Edit contact', contact_avail: 'Availability / Remarks', res_cc: 'Cost center', res_cat: 'Category', ct_sel_all: 'All', ct_mail_tip: 'Email selected (bcc)', ct_import_tip: 'Import contacts (CSV)', ct_export_tip: 'Export contacts (CSV)', ct_mail_none: 'No email addresses in the selection', ct_import_done: '{a} added, {u} updated, {s} skipped', ct_export_done: '{n} contacts exported', ct_import_err: 'Could not read CSV file',
         dept_company: 'Department/Company', phone: 'Phone', email: 'Email',
         no_contacts: 'No contacts found',
         client: 'Client', manager: 'Project manager', budgetcode: 'Budget code(s)',
@@ -3246,7 +3359,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         unknown: 'Unknown', other: 'Other', no_acts_day: 'No activities on this day',
         today: 'Today', prev: '◀ Prev', next: 'Next ▶',
         day: 'Day', week: 'Week', month: 'Month',
-        day_view: 'Day view', week_view: 'Week view (W1-W52)', month_view: 'Month view',
+        day_view: 'Day view', week_view: 'Week view (W1-W52)', month_view: 'Month view', dec_view: '10-day view', quarter_view: 'Quarter view', half_view: 'Half-year view', year_view: 'Year view',
         add_frs: '+ P/R/S', add_task: '+ Task', add_activity: '+ Activity', actions: 'Actions',
         tasks_count: 'tasks', acts_count: 'activities',
         no_projects: 'No projects yet. Add one!',
@@ -3260,18 +3373,18 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         to: 'to',
         report_title: '📋 Status report', date: 'Date',
         general_status: 'Overall status', progress: 'Progress',
-        overdue_n: 'Overdue', projecttime_wd: 'Project duration (workdays)',
+        overdue_n: 'Overdue', projecttime_wd: 'Throughput time (workdays)',
         frs_overview: 'Phase / Release / Stream', tasks_n: 'Tasks',
         baseline_vs_actual: 'Baseline vs Actual', baseline_col: 'Baseline', actual_col: 'Actual',
         time_row: 'Time', costs_row: 'Costs', quality_row: 'Quality',
-        wd_projecttime: 'working days (project duration)', total_costs: 'Total costs:',
+        wd_projecttime: 'working days (throughput time)', total_costs: 'Total costs:',
         status_notes: 'Status notes', no_notes: 'No notes',
         attention: 'Attention points',
         no_attention: 'No attention points — everything is on track',
         version: 'Version:', by_line: 'by NLITS and Devin AI',
         shortcuts_info: 'Shortcuts: Ctrl+N=New project, Esc=Close modal',
         loading: 'Loading...', contacts_search: 'Search...',
-        tip_close: 'Close', tip_fullscreen: 'Fullscreen', tip_help: 'Open manual',
+        tip_close: 'Close', tip_fullscreen: 'Fullscreen', tip_help: 'Open manual', tip_open_contact: 'Open contact card', tip_new_contact: 'New contact',
         tip_toolbar: 'Collapse/expand toolbar', tip_main_fs: 'Full screen (Esc to exit)',
         filters: 'Filters', tip_autobackup: 'Automatic backup on/off',
         drag_reorder: 'Drag to reorder', acts_reordered: 'Order updated',
@@ -3292,7 +3405,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         adm_code: 'Code', adm_uses: 'Used', adm_valid_until: 'Valid until',
         adm_created_by: 'Created by', adm_revoke: 'Revoke', adm_no_invites: 'No invitation codes',
         adm_make_admin: 'Make admin', adm_remove_admin: 'Revoke admin rights',
-        pro_trusted: 'Trusted member', wipe_local: 'Wipe local data', pfm_reassign: 'Change owner', pfm_reassign_ok: 'Project owner changed', a_tab_plan: 'Planning', a_tab_dep: 'Relations', a_tab_fin: 'Financial', a_tab_note: 'Notes', logout: 'Log out', baseline_ac: 'Actual costs (AC)', dep_blocked: 'Start may not be before parent end - remove the relation first', dep_hint_single: 'Max 1 parent; child.start >= parent.end', dep_children: 'Depending on this', res_title: 'Resources', res_name: 'Resource name', res_contract: 'Contract ref', res_remarks: 'Remarks', res_t_hour: 'per hour', res_t_day: 'per day', res_t_week: 'per week', res_t_month: 'per month', res_t_onetime: 'one-time', rr_from: 'From', rr_to: 'To', rr_gen: 'Generate', rr_print: 'Print', rr_cc: 'Cost center', rr_qty: 'Qty', rr_rate: 'Rate', rr_ex: 'Excl VAT', rr_in: 'Incl VAT', rr_empty: 'No resource costs in this period', res_type: 'Type', total: 'Total', cost_pv: 'Budgeted cost (PV)', cost_ac: 'Actual cost (AC)', cost_eac: 'Forecast (EAC)', fin_report: '💰 Financial report', fin_scope: 'F/R/S', fin_done: '% done', fin_forecast: 'Forecast', pro_reset_pw: 'Reset password', pro_pick_member: '(pick a member...)', pd_tab_info: 'Info', pd_tab_hist: 'History', rename: 'Rename', pmm_manage: 'Manage', pmm_manage_hint: 'Manage members via Project info > Team', pro_member: 'Member', pro_reviewer: 'Reviewer',
+        pro_trusted: 'Trusted member', wipe_local: 'Wipe local data', pfm_reassign: 'Change owner', pfm_reassign_ok: 'Project owner changed', a_tab_plan: 'Planning', a_tab_dep: 'Relations', a_tab_fin: 'Financial', a_tab_note: 'Notes', logout: 'Log out', baseline_ac: 'Actual costs (AC)', dep_blocked: 'Start may not be before parent end - remove the relation first', dep_hint_single: 'Max 1 parent; child.start >= parent.end', dep_none: '— none (remove relation) —', dep_clear_tip: 'Remove relation', dep_children: 'Depending on this', res_title: 'Resources', res_name: 'Resource name', res_contract: 'Contract ref', res_remarks: 'Remarks', res_t_hour: 'per hour', res_t_day: 'per day', res_t_week: 'per week', res_t_month: 'per month', res_t_onetime: 'one-time', rr_from: 'From', rr_to: 'To', rr_gen: 'Generate', rr_print: 'Print', rr_csv_tip: 'Export report as CSV', rr_csv_done: '{n} rows exported', rr_cc: 'Cost center', rr_qty: 'Qty', rr_rate: 'Rate', rr_ex: 'Excl VAT', rr_in: 'Incl VAT', rr_empty: 'No resource costs in this period', res_type: 'Type', total: 'Total', cost_pv: 'Budgeted cost (PV)', cost_ac: 'Actual cost (AC)', cost_eac: 'Forecast (EAC)', fin_report: '💰 Financial report', fin_scope: 'F/R/S', fin_done: '% done', fin_forecast: 'Forecast', pro_reset_pw: 'Reset password', pro_pick_member: '(pick a member...)', pd_tab_info: 'Info', pd_tab_hist: 'History', rename: 'Rename', pmm_manage: 'Manage', pmm_manage_hint: 'Manage members via Project info > Team', pro_member: 'Member', pro_reviewer: 'Reviewer',
         pro_member_only_assigned: 'As a member you may only edit activities assigned to you.',
         pro_invite_pfname: 'Name of the new portfolio:', pro_invite_msg_pfolio: 'Invitation code for the portfolio manager:',
         pro_invite_msg_pman: 'Invitation code for the project manager:', pro_invite_msg_member: 'Invitation code for team members:',
@@ -3332,7 +3445,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         sort_priority: 'Nach Priorität', sort_deadline: 'Nach Frist', hide_done: 'Erledigte ausblenden',
         v_list: '📋 Listenansicht', v_kanban: '📌 Kanban-Board', v_gantt: '📊 Gantt-Diagramm', v_calendar: '📅 Kalender', rm_quarter: 'Quartal', rm_month: 'Monat',
         v_contacts: '👥 Kontakte', v_diary: '📔 Tagebuch', v_backlog: '📥 Scrum-Board', v_problems: '⚠️ Problemliste',
-        st_Open: 'Offen', 'st_In behandeling': 'In Bearbeitung', st_Geblokkeerd: 'Blockiert', st_Nieuw: 'Neu', st_Ingepland: 'Geplant', 'st_In uitvoer': 'In Arbeit', 'st_In test': 'Im Test', st_Voltooid: 'Fertig', set_kanban: 'Kanban-Board — Status', set_fin: 'Finanzdaten ausblenden', set_display: 'Anzeige', set_wbs: 'Automatische WBS-Nummerierung', st_Gereed: 'Fertig', support: 'Support', sup_d: 'Version & Updates', sup_p1: 'Wir arbeiten kontinuierlich an der Verbesserung und Erweiterung unserer Produkte.', sup_p2: 'Stellen Sie daher sicher, dass Sie immer die neueste Version von 4Projects verwenden. Sie können sie öffnen oder herunterladen von:', sup_cur: 'Sie verwenden derzeit Version', sup_check: 'Nach Updates suchen', sup_site: 'Website öffnen', sup_ok: 'Sie verwenden die neueste Version ✅', sup_new: 'Eine neuere Version ist verfügbar — öffnen Sie die Website zum Aktualisieren.', sup_off: 'Lokal/offline: öffnen Sie www.4projects.pro für die neueste Version.', sup_load: 'Neue Version laden', sup_team: 'Das 4Projects — NLITS Team',
+        st_Open: 'Offen', 'st_In behandeling': 'In Bearbeitung', st_Geblokkeerd: 'Blockiert', st_Nieuw: 'Neu', st_Ingepland: 'Geplant', 'st_In uitvoer': 'In Arbeit', 'st_In test': 'Im Test', st_Voltooid: 'Fertig', set_kanban: 'Kanban-Board — Status', set_fin: 'Finanzdaten ausblenden', set_display: 'Anzeige', set_wbs: 'Automatische WBS-Nummerierung', set_datefmt: 'Datumsformat', date_invalid: 'Ungültiges Datum — gewähltes Format verwenden (Platzhalter zeigt ein Beispiel)', date_pick: 'Datum wählen', set_audience: 'Zielgruppe / Terminologie', aud_project: 'Projektmanagement (Standard)', aud_client: 'Kunde & Auftrag', aud_custom: 'Angepasst…', aud_hint: 'Eigene Begriffe — Plural wird automatisch gebildet', st_Gereed: 'Fertig', support: 'Support', sup_d: 'Version & Updates', sup_p1: 'Wir arbeiten kontinuierlich an der Verbesserung und Erweiterung unserer Produkte.', sup_p2: 'Stellen Sie daher sicher, dass Sie immer die neueste Version von 4Projects verwenden. Sie können sie öffnen oder herunterladen von:', sup_cur: 'Sie verwenden derzeit Version', sup_check: 'Nach Updates suchen', sup_site: 'Website öffnen', sup_ok: 'Sie verwenden die neueste Version ✅', sup_new: 'Eine neuere Version ist verfügbar — öffnen Sie die Website zum Aktualisieren.', sup_off: 'Lokal/offline: öffnen Sie www.4projects.pro für die neueste Version.', sup_load: 'Neue Version laden', sup_team: 'Das 4Projects — NLITS Team',
         milestone: '🎯 Meilenstein', milestone_hint: 'Nur Frist, kein Zeitbalken', milestones: 'Meilensteine',
         dep_label: '🔗 Abhängig von (Vorgänger)', dep_hint_multi: 'Strg+Klick = Mehrfachauswahl',
         desc_scope: 'Beschreibung (Umfang)', desc_short: 'Beschreibung', desc_short_hint: 'Kurztext — max. 2 Zeilen in der Liste sichtbar', expand_all: '⏷ Alle aufklappen', collapse_all: '⏵ Alle zuklappen',
@@ -3366,7 +3479,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         del_frs: 'Möchten Sie diese Phase/Release/Stream und alle Aufgaben/Aktivitäten wirklich löschen?',
         del_activity: 'Möchten Sie diese Aktivität wirklich löschen?',
         del_contact: 'Möchten Sie diesen Kontakt wirklich löschen?',
-        contact_add: '+ Kontakt', contact_edit: 'Kontakt bearbeiten', contact_avail: 'Verfügbarkeit / Bemerkungen', res_cc: 'Kostenstelle',
+        contact_add: '+ Kontakt', contact_edit: 'Kontakt bearbeiten', contact_avail: 'Verfügbarkeit / Bemerkungen', res_cc: 'Kostenstelle', res_cat: 'Kategorie', ct_sel_all: 'Alle', ct_mail_tip: 'Ausgewaehlte mailen (bcc)', ct_import_tip: 'Kontakte importieren (CSV)', ct_export_tip: 'Kontakte exportieren (CSV)', ct_mail_none: 'Keine E-Mail-Adressen in der Auswahl', ct_import_done: '{a} neu, {u} aktualisiert, {s} uebersprungen', ct_export_done: '{n} Kontakte exportiert', ct_import_err: 'CSV-Datei konnte nicht gelesen werden',
         dept_company: 'Abteilung/Firma', phone: 'Telefon', email: 'E-Mail',
         no_contacts: 'Keine Kontakte gefunden',
         client: 'Auftraggeber', manager: 'Projektmanager', budgetcode: 'Budgetcode(s)',
@@ -3393,7 +3506,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         unknown: 'Unbekannt', other: 'Sonstiges', no_acts_day: 'Keine Aktivitäten an diesem Tag',
         today: 'Heute', prev: '◀ Zurück', next: 'Weiter ▶',
         day: 'Tag', week: 'Woche', month: 'Monat',
-        day_view: 'Tagesansicht', week_view: 'Wochenansicht (W1-W52)', month_view: 'Monatsansicht',
+        day_view: 'Tagesansicht', week_view: 'Wochenansicht (W1-W52)', month_view: 'Monatsansicht', dec_view: '10-Tage-Ansicht', quarter_view: 'Quartalsansicht', half_view: 'Halbjahresansicht', year_view: 'Jahresansicht',
         add_frs: '+ P/R/S', add_task: '+ Aufgabe', add_activity: '+ Aktivität', actions: 'Aktionen',
         tasks_count: 'Aufgaben', acts_count: 'Aktivitäten',
         no_projects: 'Noch keine Projekte. Fügen Sie eines hinzu!',
@@ -3407,18 +3520,18 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         to: 'bis',
         report_title: '📋 Statusbericht', date: 'Datum',
         general_status: 'Gesamtstatus', progress: 'Fortschritt',
-        overdue_n: 'Überfällig', projecttime_wd: 'Projektdauer (Arbeitstage)',
+        overdue_n: 'Überfällig', projecttime_wd: 'Durchlaufzeit (Arbeitstage)',
         frs_overview: 'Phase / Release / Stream', tasks_n: 'Aufgaben',
         baseline_vs_actual: 'Basis vs Ist', baseline_col: 'Basis', actual_col: 'Ist',
         time_row: 'Zeit', costs_row: 'Kosten', quality_row: 'Qualität',
-        wd_projecttime: 'Arbeitstage (Projektdauer)', total_costs: 'Gesamtkosten:',
+        wd_projecttime: 'Arbeitstage (Durchlaufzeit)', total_costs: 'Gesamtkosten:',
         status_notes: 'Statusnotizen', no_notes: 'Keine Notizen',
         attention: 'Aufmerksamkeitspunkte',
         no_attention: 'Keine Aufmerksamkeitspunkte — alles läuft nach Plan',
         version: 'Version:', by_line: 'von NLITS und Devin AI',
         shortcuts_info: 'Kürzel: Strg+N=Neues Projekt, Esc=Modal schließen',
         loading: 'Laden...', contacts_search: 'Suchen...',
-        tip_close: 'Schließen', tip_fullscreen: 'Vollbild', tip_help: 'Handbuch öffnen',
+        tip_close: 'Schließen', tip_fullscreen: 'Vollbild', tip_help: 'Handbuch öffnen', tip_open_contact: 'Kontaktkarte öffnen', tip_new_contact: 'Neuer Kontakt',
         tip_toolbar: 'Symbolleiste ein-/ausklappen', tip_main_fs: 'Vollbild (Esc zum Beenden)',
         filters: 'Filter', tip_autobackup: 'Automatisches Backup an/aus',
         drag_reorder: 'Ziehen zum Umsortieren', acts_reordered: 'Reihenfolge geändert',
@@ -3439,7 +3552,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         adm_code: 'Code', adm_uses: 'Benutzt', adm_valid_until: 'Gültig bis',
         adm_created_by: 'Erstellt von', adm_revoke: 'Widerrufen', adm_no_invites: 'Keine Einladungscodes',
         adm_make_admin: 'Zum Admin machen', adm_remove_admin: 'Admin-Rechte entziehen',
-        pro_trusted: 'Vertrautes Mitglied', wipe_local: 'Lokale Daten loeschen', pfm_reassign: 'Eigentuemer aendern', pfm_reassign_ok: 'Projekt-Eigentuemer geaendert', a_tab_plan: 'Planung', a_tab_dep: 'Beziehungen', a_tab_fin: 'Finanzen', a_tab_note: 'Notizen', logout: 'Abmelden', baseline_ac: 'Ist-Kosten (AC)', dep_blocked: 'Start nicht vor Ende des Vorgaengers - erst Relation loesen', dep_hint_single: 'Max 1 Vorgaenger; Kind.Start >= Ende', dep_children: 'Abhaengig hiervon', res_title: 'Ressourcen', res_name: 'Ressourcenname', res_contract: 'Vertragsref', res_remarks: 'Bemerkungen', res_t_hour: 'pro Stunde', res_t_day: 'pro Tag', res_t_week: 'pro Woche', res_t_month: 'pro Monat', res_t_onetime: 'einmalig', rr_from: 'Von', rr_to: 'Bis', rr_gen: 'Generieren', rr_print: 'Drucken', rr_cc: 'Kostenstelle', rr_qty: 'Anzahl', rr_rate: 'Satz', rr_ex: 'Exkl MwSt', rr_in: 'Inkl MwSt', rr_empty: 'Keine Ressourcenkosten in diesem Zeitraum', res_type: 'Typ', total: 'Gesamt', cost_pv: 'Geplante Kosten (PV)', cost_ac: 'Ist-Kosten (AC)', cost_eac: 'Prognose (EAC)', fin_report: '💰 Finanzbericht', fin_scope: 'F/R/S', fin_done: '% fertig', fin_forecast: 'Prognose', pro_reset_pw: 'Passwort zuruecksetzen', pro_pick_member: '(Mitglied waehlen...)', pd_tab_info: 'Info', pd_tab_hist: 'Verlauf', rename: 'Umbenennen', pmm_manage: 'Verwalten', pmm_manage_hint: 'Mitglieder verwalten ueber Projektinfo > Team', pro_member: 'Mitglied', pro_reviewer: 'Reviewer',
+        pro_trusted: 'Vertrautes Mitglied', wipe_local: 'Lokale Daten loeschen', pfm_reassign: 'Eigentuemer aendern', pfm_reassign_ok: 'Projekt-Eigentuemer geaendert', a_tab_plan: 'Planung', a_tab_dep: 'Beziehungen', a_tab_fin: 'Finanzen', a_tab_note: 'Notizen', logout: 'Abmelden', baseline_ac: 'Ist-Kosten (AC)', dep_blocked: 'Start nicht vor Ende des Vorgaengers - erst Relation loesen', dep_hint_single: 'Max 1 Vorgaenger; Kind.Start >= Ende', dep_none: '— keine (Beziehung loesen) —', dep_clear_tip: 'Beziehung loesen', dep_children: 'Abhaengig hiervon', res_title: 'Ressourcen', res_name: 'Ressourcenname', res_contract: 'Vertragsref', res_remarks: 'Bemerkungen', res_t_hour: 'pro Stunde', res_t_day: 'pro Tag', res_t_week: 'pro Woche', res_t_month: 'pro Monat', res_t_onetime: 'einmalig', rr_from: 'Von', rr_to: 'Bis', rr_gen: 'Generieren', rr_print: 'Drucken', rr_csv_tip: 'Bericht als CSV exportieren', rr_csv_done: '{n} Zeilen exportiert', rr_cc: 'Kostenstelle', rr_qty: 'Anzahl', rr_rate: 'Satz', rr_ex: 'Exkl MwSt', rr_in: 'Inkl MwSt', rr_empty: 'Keine Ressourcenkosten in diesem Zeitraum', res_type: 'Typ', total: 'Gesamt', cost_pv: 'Geplante Kosten (PV)', cost_ac: 'Ist-Kosten (AC)', cost_eac: 'Prognose (EAC)', fin_report: '💰 Finanzbericht', fin_scope: 'F/R/S', fin_done: '% fertig', fin_forecast: 'Prognose', pro_reset_pw: 'Passwort zuruecksetzen', pro_pick_member: '(Mitglied waehlen...)', pd_tab_info: 'Info', pd_tab_hist: 'Verlauf', rename: 'Umbenennen', pmm_manage: 'Verwalten', pmm_manage_hint: 'Mitglieder verwalten ueber Projektinfo > Team', pro_member: 'Mitglied', pro_reviewer: 'Reviewer',
         pro_member_only_assigned: 'Als Mitglied dürfen Sie nur Ihnen zugewiesene Aktivitäten bearbeiten.',
         pro_invite_pfname: 'Name des neuen Portfolios:', pro_invite_msg_pfolio: 'Einladungscode für den Portfoliomanager:',
         pro_invite_msg_pman: 'Einladungscode für den Projektmanager:', pro_invite_msg_member: 'Einladungscode für Teammitglieder:',
@@ -3478,7 +3591,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         sort_priority: 'Trier priorité', sort_deadline: 'Trier échéance', hide_done: 'Masquer terminées',
         v_list: '📋 Vue liste', v_kanban: '📌 Tableau Kanban', v_gantt: '📊 Diagramme de Gantt', v_calendar: '📅 Calendrier', rm_quarter: 'Trimestre', rm_month: 'Mois',
         v_contacts: '👥 Contacts', v_diary: '📔 Journal', v_backlog: '📥 Tableau Scrum', v_problems: '⚠️ Journal des problèmes',
-        st_Open: 'Ouvert', 'st_In behandeling': 'En cours', st_Geblokkeerd: 'Bloqué', st_Nieuw: 'Nouveau', st_Ingepland: 'Planifié', 'st_In uitvoer': 'En cours', 'st_In test': 'En test', st_Voltooid: 'Terminé', set_kanban: 'Tableau Kanban — statuts', set_fin: 'Masquer les donnees financieres', set_display: 'Affichage', set_wbs: 'Numérotation WBS automatique', st_Gereed: 'Terminé', support: 'Support', sup_d: 'Version & mises à jour', sup_p1: 'Nous améliorons et développons continuellement nos produits.', sup_p2: 'Veillez donc à toujours utiliser la dernière version de 4Projects. Vous pouvez la télécharger ou l\u2019ouvrir depuis :', sup_cur: 'Vous utilisez actuellement la version', sup_check: 'Vérifier les mises à jour', sup_site: 'Ouvrir le site', sup_ok: 'Vous utilisez la dernière version ✅', sup_new: 'Une nouvelle version est disponible — ouvrez le site pour mettre à jour.', sup_off: 'Local/hors ligne : ouvrez www.4projects.pro pour la dernière version.', sup_load: 'Charger la nouvelle version', sup_team: 'L\u2019équipe 4Projects — NLITS',
+        st_Open: 'Ouvert', 'st_In behandeling': 'En cours', st_Geblokkeerd: 'Bloqué', st_Nieuw: 'Nouveau', st_Ingepland: 'Planifié', 'st_In uitvoer': 'En cours', 'st_In test': 'En test', st_Voltooid: 'Terminé', set_kanban: 'Tableau Kanban — statuts', set_fin: 'Masquer les donnees financieres', set_display: 'Affichage', set_wbs: 'Numérotation WBS automatique', set_datefmt: 'Format de date', date_invalid: 'Date invalide — utiliser le format choisi (le placeholder montre un exemple)', date_pick: 'Choisir une date', set_audience: 'Public / terminologie', aud_project: 'Gestion de projet (défaut)', aud_client: 'Client & commandes', aud_custom: 'Personnalisé…', aud_hint: 'Vos propres termes — le pluriel est formé automatiquement', st_Gereed: 'Terminé', support: 'Support', sup_d: 'Version & mises à jour', sup_p1: 'Nous améliorons et développons continuellement nos produits.', sup_p2: 'Veillez donc à toujours utiliser la dernière version de 4Projects. Vous pouvez la télécharger ou l\u2019ouvrir depuis :', sup_cur: 'Vous utilisez actuellement la version', sup_check: 'Vérifier les mises à jour', sup_site: 'Ouvrir le site', sup_ok: 'Vous utilisez la dernière version ✅', sup_new: 'Une nouvelle version est disponible — ouvrez le site pour mettre à jour.', sup_off: 'Local/hors ligne : ouvrez www.4projects.pro pour la dernière version.', sup_load: 'Charger la nouvelle version', sup_team: 'L\u2019équipe 4Projects — NLITS',
         milestone: '🎯 Jalon', milestone_hint: 'Échéance uniquement, pas de barre', milestones: 'Jalons',
         dep_label: '🔗 Dépend de (Prédécesseurs)', dep_hint_multi: 'Ctrl+clic = sélection multiple',
         desc_scope: 'Description (périmètre)', desc_short: 'Description', desc_short_hint: 'Texte court — max. 2 lignes visibles dans la liste', expand_all: '⏷ Tout développer', collapse_all: '⏵ Tout réduire',
@@ -3512,7 +3625,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         del_frs: 'Voulez-vous vraiment supprimer cette Phase/Version/Flux et toutes ses tâches/activités ?',
         del_activity: 'Voulez-vous vraiment supprimer cette activité ?',
         del_contact: 'Voulez-vous vraiment supprimer ce contact ?',
-        contact_add: '+ Contact', contact_edit: 'Modifier le contact', contact_avail: 'Disponibilité / Remarques', res_cc: 'Centre de coûts',
+        contact_add: '+ Contact', contact_edit: 'Modifier le contact', contact_avail: 'Disponibilité / Remarques', res_cc: 'Centre de coûts', res_cat: 'Catégorie', ct_sel_all: 'Tout', ct_mail_tip: 'E-mailer la sélection (cci)', ct_import_tip: 'Importer des contacts (CSV)', ct_export_tip: 'Exporter des contacts (CSV)', ct_mail_none: 'Aucun e-mail dans la sélection', ct_import_done: '{a} ajoutés, {u} mis à jour, {s} ignorés', ct_export_done: '{n} contacts exportés', ct_import_err: 'Fichier CSV illisible',
         dept_company: 'Département/Société', phone: 'Téléphone', email: 'E-mail',
         no_contacts: 'Aucun contact trouvé',
         client: 'Client', manager: 'Chef de projet', budgetcode: 'Code(s) budgétaire(s)',
@@ -3539,7 +3652,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         unknown: 'Inconnu', other: 'Autres', no_acts_day: 'Aucune activité ce jour',
         today: 'Aujourd\u2019hui', prev: '◀ Préc.', next: 'Suiv. ▶',
         day: 'Jour', week: 'Semaine', month: 'Mois',
-        day_view: 'Vue jour', week_view: 'Vue semaine (S1-S52)', month_view: 'Vue mois',
+        day_view: 'Vue jour', week_view: 'Vue semaine (S1-S52)', month_view: 'Vue mois', dec_view: 'Vue 10 jours', quarter_view: 'Vue trimestre', half_view: 'Vue semestre', year_view: 'Vue année',
         add_frs: '+ P/V/F', add_task: '+ Tâche', add_activity: '+ Activité', actions: 'Actions',
         tasks_count: 'tâches', acts_count: 'activités',
         no_projects: 'Pas encore de projets. Ajoutez-en un !',
@@ -3553,18 +3666,18 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         to: 'à',
         report_title: '📋 Rapport de statut', date: 'Date',
         general_status: 'Statut général', progress: 'Avancement',
-        overdue_n: 'En retard', projecttime_wd: 'Durée du projet (jours ouvrés)',
+        overdue_n: 'En retard', projecttime_wd: 'Délai global (jours ouvrés)',
         frs_overview: 'Phase / Version / Flux', tasks_n: 'Tâches',
         baseline_vs_actual: 'Référence vs réel', baseline_col: 'Référence', actual_col: 'Réel',
         time_row: 'Temps', costs_row: 'Coûts', quality_row: 'Qualité',
-        wd_projecttime: 'jours ouvrés (durée du projet)', total_costs: 'Coûts totaux :',
+        wd_projecttime: 'jours ouvrés (délai global)', total_costs: 'Coûts totaux :',
         status_notes: 'Notes de statut', no_notes: 'Aucune note',
         attention: 'Points d\u2019attention',
         no_attention: 'Aucun point d\u2019attention — tout se déroule selon le planning',
         version: 'Version :', by_line: 'par NLITS et Devin AI',
         shortcuts_info: 'Raccourcis : Ctrl+N=Nouveau projet, Échap=Fermer le modal',
         loading: 'Chargement...', contacts_search: 'Rechercher...',
-        tip_close: 'Fermer', tip_fullscreen: 'Plein écran', tip_help: 'Ouvrir le manuel',
+        tip_close: 'Fermer', tip_fullscreen: 'Plein écran', tip_help: 'Ouvrir le manuel', tip_open_contact: 'Ouvrir la fiche contact', tip_new_contact: 'Nouveau contact',
         tip_toolbar: 'Réduire/déplier la barre', tip_main_fs: 'Plein écran (Échap pour quitter)',
         filters: 'Filtres', tip_autobackup: 'Sauvegarde automatique marche/arrêt',
         drag_reorder: 'Glisser pour réorganiser', acts_reordered: 'Ordre modifié',
@@ -3585,7 +3698,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         adm_code: 'Code', adm_uses: 'Utilisé', adm_valid_until: 'Valable jusqu\u2019au',
         adm_created_by: 'Créé par', adm_revoke: 'Révoquer', adm_no_invites: 'Aucun code d\u2019invitation',
         adm_make_admin: 'Nommer admin', adm_remove_admin: 'Retirer les droits admin',
-        pro_trusted: 'Membre de confiance', wipe_local: 'Effacer donnees locales', pfm_reassign: 'Changer proprietaire', pfm_reassign_ok: 'Proprietaire modifie', a_tab_plan: 'Planning', a_tab_dep: 'Relations', a_tab_fin: 'Financier', a_tab_note: 'Notes', logout: 'Deconnexion', baseline_ac: 'Couts reels (AC)', dep_blocked: 'Debut pas avant la fin du parent - retirer la relation', dep_hint_single: 'Max 1 predecesseur', dep_children: 'Dependants de celui-ci', res_title: 'Ressources', res_name: 'Nom ressource', res_contract: 'Ref contrat', res_remarks: 'Remarques', res_t_hour: 'par heure', res_t_day: 'par jour', res_t_week: 'par semaine', res_t_month: 'par mois', res_t_onetime: 'unique', rr_from: 'De', rr_to: 'À', rr_gen: 'Générer', rr_print: 'Imprimer', rr_cc: 'Centre de coûts', rr_qty: 'Qté', rr_rate: 'Tarif', rr_ex: 'HT', rr_in: 'TTC', rr_empty: 'Aucun coût de ressource dans cette période', res_type: 'Type', total: 'Total', cost_pv: 'Cout prevu (PV)', cost_ac: 'Cout reel (AC)', cost_eac: 'Prevision (EAC)', fin_report: '💰 Rapport financier', fin_scope: 'F/R/S', fin_done: '% termine', fin_forecast: 'Prevision', pro_reset_pw: 'Reinitialiser le mot de passe', pro_pick_member: '(choisir un membre...)', pd_tab_info: 'Info', pd_tab_hist: 'Historique', rename: 'Renommer', pmm_manage: 'Gerer', pmm_manage_hint: 'Gerer les membres via Info projet > Equipe', pro_member: 'Membre', pro_reviewer: 'Réviseur',
+        pro_trusted: 'Membre de confiance', wipe_local: 'Effacer donnees locales', pfm_reassign: 'Changer proprietaire', pfm_reassign_ok: 'Proprietaire modifie', a_tab_plan: 'Planning', a_tab_dep: 'Relations', a_tab_fin: 'Financier', a_tab_note: 'Notes', logout: 'Deconnexion', baseline_ac: 'Couts reels (AC)', dep_blocked: 'Debut pas avant la fin du parent - retirer la relation', dep_hint_single: 'Max 1 predecesseur', dep_none: '— aucune (retirer la relation) —', dep_clear_tip: 'Retirer la relation', dep_children: 'Dependants de celui-ci', res_title: 'Ressources', res_name: 'Nom ressource', res_contract: 'Ref contrat', res_remarks: 'Remarques', res_t_hour: 'par heure', res_t_day: 'par jour', res_t_week: 'par semaine', res_t_month: 'par mois', res_t_onetime: 'unique', rr_from: 'De', rr_to: 'À', rr_gen: 'Générer', rr_print: 'Imprimer', rr_csv_tip: 'Exporter le rapport en CSV', rr_csv_done: '{n} lignes exportées', rr_cc: 'Centre de coûts', rr_qty: 'Qté', rr_rate: 'Tarif', rr_ex: 'HT', rr_in: 'TTC', rr_empty: 'Aucun coût de ressource dans cette période', res_type: 'Type', total: 'Total', cost_pv: 'Cout prevu (PV)', cost_ac: 'Cout reel (AC)', cost_eac: 'Prevision (EAC)', fin_report: '💰 Rapport financier', fin_scope: 'F/R/S', fin_done: '% termine', fin_forecast: 'Prevision', pro_reset_pw: 'Reinitialiser le mot de passe', pro_pick_member: '(choisir un membre...)', pd_tab_info: 'Info', pd_tab_hist: 'Historique', rename: 'Renommer', pmm_manage: 'Gerer', pmm_manage_hint: 'Gerer les membres via Info projet > Equipe', pro_member: 'Membre', pro_reviewer: 'Réviseur',
         pro_member_only_assigned: 'En tant que membre, vous ne pouvez modifier que les activités qui vous sont assignées.',
         pro_invite_pfname: 'Nom du nouveau portefeuille :', pro_invite_msg_pfolio: 'Code d\u2019invitation pour le gestionnaire de portefeuille :',
         pro_invite_msg_pman: 'Code d\u2019invitation pour le chef de projet :', pro_invite_msg_member: 'Code d\u2019invitation pour les membres de l\u2019équipe :',
@@ -3624,7 +3737,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         sort_priority: 'Ordenar prioridad', sort_deadline: 'Ordenar fecha límite', hide_done: 'Ocultar completadas',
         v_list: '📋 Vista lista', v_kanban: '📌 Tablero Kanban', v_gantt: '📊 Diagrama de Gantt', v_calendar: '📅 Calendario', rm_quarter: 'Trimestre', rm_month: 'Mes',
         v_contacts: '👥 Contactos', v_diary: '📔 Diario', v_backlog: '📥 Tablero Scrum', v_problems: '⚠️ Registro de problemas',
-        st_Open: 'Abierto', 'st_In behandeling': 'En curso', st_Geblokkeerd: 'Bloqueado', st_Nieuw: 'Nuevo', st_Ingepland: 'Planificado', 'st_In uitvoer': 'En curso', 'st_In test': 'En prueba', st_Voltooid: 'Completado', set_kanban: 'Tablero Kanban — estados', set_fin: 'Ocultar datos financieros', set_display: 'Visualización', set_wbs: 'Numeración WBS automática', st_Gereed: 'Completado', support: 'Soporte', sup_d: 'Versión y actualizaciones', sup_p1: 'Trabajamos continuamente en mejorar y ampliar nuestros productos.', sup_p2: 'Asegúrate de usar siempre la última versión de 4Projects. Puedes abrirla o descargarla desde:', sup_cur: 'Actualmente usas la versión', sup_check: 'Buscar actualizaciones', sup_site: 'Abrir sitio web', sup_ok: 'Ya tienes la última versión ✅', sup_new: 'Hay una versión más reciente — abre el sitio para actualizar.', sup_off: 'Local/sin conexión: abre www.4projects.pro para la última versión.', sup_load: 'Cargar nueva versión', sup_team: 'El equipo 4Projects — NLITS',
+        st_Open: 'Abierto', 'st_In behandeling': 'En curso', st_Geblokkeerd: 'Bloqueado', st_Nieuw: 'Nuevo', st_Ingepland: 'Planificado', 'st_In uitvoer': 'En curso', 'st_In test': 'En prueba', st_Voltooid: 'Completado', set_kanban: 'Tablero Kanban — estados', set_fin: 'Ocultar datos financieros', set_display: 'Visualización', set_wbs: 'Numeración WBS automática', set_datefmt: 'Formato de fecha', date_invalid: 'Fecha inválida — usa el formato elegido (el placeholder muestra un ejemplo)', date_pick: 'Elegir fecha', set_audience: 'Audiencia / terminología', aud_project: 'Gestión de proyectos (predeterminado)', aud_client: 'Cliente & encargos', aud_custom: 'Personalizado…', aud_hint: 'Tus propios términos — el plural se forma automáticamente', st_Gereed: 'Completado', support: 'Soporte', sup_d: 'Versión y actualizaciones', sup_p1: 'Trabajamos continuamente en mejorar y ampliar nuestros productos.', sup_p2: 'Asegúrate de usar siempre la última versión de 4Projects. Puedes abrirla o descargarla desde:', sup_cur: 'Actualmente usas la versión', sup_check: 'Buscar actualizaciones', sup_site: 'Abrir sitio web', sup_ok: 'Ya tienes la última versión ✅', sup_new: 'Hay una versión más reciente — abre el sitio para actualizar.', sup_off: 'Local/sin conexión: abre www.4projects.pro para la última versión.', sup_load: 'Cargar nueva versión', sup_team: 'El equipo 4Projects — NLITS',
         milestone: '🎯 Hito', milestone_hint: 'Solo fecha límite, sin barra', milestones: 'Hitos',
         dep_label: '🔗 Depende de (Predecesores)', dep_hint_multi: 'Ctrl+clic = selección múltiple',
         desc_scope: 'Descripción (alcance)', desc_short: 'Descripción', desc_short_hint: 'Texto corto — máx. 2 líneas visibles en la lista', expand_all: '⏷ Expandir todo', collapse_all: '⏵ Contraer todo',
@@ -3658,7 +3771,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         del_frs: '¿Seguro que desea eliminar esta Fase/Versión/Flujo y todas las tareas/actividades?',
         del_activity: '¿Seguro que desea eliminar esta actividad?',
         del_contact: '¿Seguro que desea eliminar este contacto?',
-        contact_add: '+ Contacto', contact_edit: 'Editar contacto', contact_avail: 'Disponibilidad / Observaciones', res_cc: 'Centro de coste',
+        contact_add: '+ Contacto', contact_edit: 'Editar contacto', contact_avail: 'Disponibilidad / Observaciones', res_cc: 'Centro de coste', res_cat: 'Categoría', ct_sel_all: 'Todo', ct_mail_tip: 'Enviar correo a la selección (cco)', ct_import_tip: 'Importar contactos (CSV)', ct_export_tip: 'Exportar contactos (CSV)', ct_mail_none: 'Sin correos en la selección', ct_import_done: '{a} nuevos, {u} actualizados, {s} omitidos', ct_export_done: '{n} contactos exportados', ct_import_err: 'No se pudo leer el archivo CSV',
         dept_company: 'Departamento/Empresa', phone: 'Teléfono', email: 'Email',
         no_contacts: 'No se encontraron contactos',
         client: 'Cliente', manager: 'Director de proyecto', budgetcode: 'Código(s) de presupuesto',
@@ -3685,7 +3798,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         unknown: 'Desconocido', other: 'Otros', no_acts_day: 'Sin actividades este día',
         today: 'Hoy', prev: '◀ Ant.', next: 'Sig. ▶',
         day: 'Día', week: 'Semana', month: 'Mes',
-        day_view: 'Vista día', week_view: 'Vista semana (S1-S52)', month_view: 'Vista mes',
+        day_view: 'Vista día', week_view: 'Vista semana (S1-S52)', month_view: 'Vista mes', dec_view: 'Vista 10 días', quarter_view: 'Vista trimestre', half_view: 'Vista semestre', year_view: 'Vista año',
         add_frs: '+ F/V/F', add_task: '+ Tarea', add_activity: '+ Actividad', actions: 'Acciones',
         tasks_count: 'tareas', acts_count: 'actividades',
         no_projects: 'Aún no hay proyectos. ¡Añade uno!',
@@ -3699,18 +3812,18 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         to: 'a',
         report_title: '📋 Informe de estado', date: 'Fecha',
         general_status: 'Estado general', progress: 'Progreso',
-        overdue_n: 'Vencidos', projecttime_wd: 'Duración del proyecto (días laborables)',
+        overdue_n: 'Vencidos', projecttime_wd: 'Plazo total (días laborables)',
         frs_overview: 'Fase / Versión / Flujo', tasks_n: 'Tareas',
         baseline_vs_actual: 'Base vs real', baseline_col: 'Base', actual_col: 'Real',
         time_row: 'Tiempo', costs_row: 'Costes', quality_row: 'Calidad',
-        wd_projecttime: 'días laborables (duración del proyecto)', total_costs: 'Costes totales:',
+        wd_projecttime: 'días laborables (plazo total)', total_costs: 'Costes totales:',
         status_notes: 'Notas de estado', no_notes: 'Sin notas',
         attention: 'Puntos de atención',
         no_attention: 'Sin puntos de atención — todo según lo previsto',
         version: 'Versión:', by_line: 'por NLITS y Devin AI',
         shortcuts_info: 'Atajos: Ctrl+N=Nuevo proyecto, Esc=Cerrar modal',
         loading: 'Cargando...', contacts_search: 'Buscar...',
-        tip_close: 'Cerrar', tip_fullscreen: 'Pantalla completa', tip_help: 'Abrir manual',
+        tip_close: 'Cerrar', tip_fullscreen: 'Pantalla completa', tip_help: 'Abrir manual', tip_open_contact: 'Abrir ficha de contacto', tip_new_contact: 'Nuevo contacto',
         tip_toolbar: 'Contraer/expandir barra', tip_main_fs: 'Pantalla completa (Esc para salir)',
         filters: 'Filtros', tip_autobackup: 'Copia automática sí/no',
         drag_reorder: 'Arrastrar para reordenar', acts_reordered: 'Orden actualizado',
@@ -3731,7 +3844,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         adm_code: 'Código', adm_uses: 'Usados', adm_valid_until: 'Válido hasta',
         adm_created_by: 'Creado por', adm_revoke: 'Revocar', adm_no_invites: 'Sin códigos de invitación',
         adm_make_admin: 'Hacer admin', adm_remove_admin: 'Quitar derechos de admin',
-        pro_trusted: 'Miembro de confianza', wipe_local: 'Borrar datos locales', pfm_reassign: 'Cambiar propietario', pfm_reassign_ok: 'Propietario cambiado', a_tab_plan: 'Planificacion', a_tab_dep: 'Relaciones', a_tab_fin: 'Financiero', a_tab_note: 'Notas', logout: 'Cerrar sesion', baseline_ac: 'Costes reales (AC)', dep_blocked: 'Inicio no antes del fin del padre - quitar la relacion', dep_hint_single: 'Max 1 predecesor', dep_children: 'Dependientes de este', res_title: 'Recursos', res_name: 'Nombre recurso', res_contract: 'Ref contrato', res_remarks: 'Observaciones', res_t_hour: 'por hora', res_t_day: 'por dia', res_t_week: 'por semana', res_t_month: 'por mes', res_t_onetime: 'unico', rr_from: 'De', rr_to: 'A', rr_gen: 'Generar', rr_print: 'Imprimir', rr_cc: 'Centro de coste', rr_qty: 'Cant.', rr_rate: 'Tarifa', rr_ex: 'Sin IVA', rr_in: 'Con IVA', rr_empty: 'Sin costes de recursos en este período', res_type: 'Tipo', total: 'Total', cost_pv: 'Coste previsto (PV)', cost_ac: 'Coste real (AC)', cost_eac: 'Pronostico (EAC)', fin_report: '💰 Informe financiero', fin_scope: 'F/R/S', fin_done: '% hecho', fin_forecast: 'Pronostico', pro_reset_pw: 'Restablecer contrasena', pro_pick_member: '(elegir miembro...)', pd_tab_info: 'Info', pd_tab_hist: 'Historial', rename: 'Renombrar', pmm_manage: 'Gestionar', pmm_manage_hint: 'Gestionar miembros via Info de proyecto > Equipo', pro_member: 'Miembro', pro_reviewer: 'Revisor',
+        pro_trusted: 'Miembro de confianza', wipe_local: 'Borrar datos locales', pfm_reassign: 'Cambiar propietario', pfm_reassign_ok: 'Propietario cambiado', a_tab_plan: 'Planificacion', a_tab_dep: 'Relaciones', a_tab_fin: 'Financiero', a_tab_note: 'Notas', logout: 'Cerrar sesion', baseline_ac: 'Costes reales (AC)', dep_blocked: 'Inicio no antes del fin del padre - quitar la relacion', dep_hint_single: 'Max 1 predecesor', dep_none: '— ninguna (quitar la relación) —', dep_clear_tip: 'Quitar la relación', dep_children: 'Dependientes de este', res_title: 'Recursos', res_name: 'Nombre recurso', res_contract: 'Ref contrato', res_remarks: 'Observaciones', res_t_hour: 'por hora', res_t_day: 'por dia', res_t_week: 'por semana', res_t_month: 'por mes', res_t_onetime: 'unico', rr_from: 'De', rr_to: 'A', rr_gen: 'Generar', rr_print: 'Imprimir', rr_csv_tip: 'Exportar informe como CSV', rr_csv_done: '{n} líneas exportadas', rr_cc: 'Centro de coste', rr_qty: 'Cant.', rr_rate: 'Tarifa', rr_ex: 'Sin IVA', rr_in: 'Con IVA', rr_empty: 'Sin costes de recursos en este período', res_type: 'Tipo', total: 'Total', cost_pv: 'Coste previsto (PV)', cost_ac: 'Coste real (AC)', cost_eac: 'Pronostico (EAC)', fin_report: '💰 Informe financiero', fin_scope: 'F/R/S', fin_done: '% hecho', fin_forecast: 'Pronostico', pro_reset_pw: 'Restablecer contrasena', pro_pick_member: '(elegir miembro...)', pd_tab_info: 'Info', pd_tab_hist: 'Historial', rename: 'Renombrar', pmm_manage: 'Gestionar', pmm_manage_hint: 'Gestionar miembros via Info de proyecto > Equipo', pro_member: 'Miembro', pro_reviewer: 'Revisor',
         pro_member_only_assigned: 'Como miembro solo puedes editar las actividades asignadas a ti.',
         pro_invite_pfname: 'Nombre del nuevo portafolio:', pro_invite_msg_pfolio: 'Código de invitación para el gestor de portafolio:',
         pro_invite_msg_pman: 'Código de invitación para el jefe de proyecto:', pro_invite_msg_member: 'Código de invitación para miembros del equipo:',
@@ -3777,7 +3890,10 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     let syncDirty = false;         // unsaved changes pending a server push
     let lastPayload = null;        // last computed payload (for beforeunload beacon flush)
     let projectVersions = {}; // pid -> last known server version (B5/B6 optimistic concurrency)
-    const t = key => (I18N[lang] && I18N[lang][key] !== undefined) ? I18N[lang][key] : (I18N.nl[key] !== undefined ? I18N.nl[key] : key);
+    const t = key => {
+      const s = (I18N[lang] && I18N[lang][key] !== undefined) ? I18N[lang][key] : (I18N.nl[key] !== undefined ? I18N.nl[key] : key);
+      return termRules.length ? applyTerms(s) : s;
+    };
     const loc = () => LOCALES[lang] || 'nl-NL';
     const tStatus = s => t('st_' + s);
     const tPriority = p => t('pr_' + p);
@@ -3791,14 +3907,91 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       if (document.getElementById('viewMenuBtn')) {
         document.getElementById('viewMenuBtn').innerHTML = `👁 ${currentView === 'roadmap' ? 'Roadmap' : t('v_' + currentView)} ▾`;
       }
+      sbRelabel(); // #80: sidebar volgt taal/terminologie mee
     }
 
     function setLanguage(l) {
       if (!I18N[l]) return;
       lang = l;
       saveSetting('lang', l);
+      rebuildTerms();
       applyI18n();
       masterRender();
+    }
+
+    // ============================
+    // #70: Doelgroep-terminologie — kernwoorden in alle labels vervangen
+    // ============================
+    const TERM_WORDS = {
+      project:    { nl: ['Project', 'projecten', 'project'], en: ['Project', 'projects', 'project'], de: ['Projekt', 'Projekte', 'projekt'], fr: ['Projet', 'projets', 'projet'], es: ['Proyecto', 'proyectos', 'proyecto'] },
+      fase:       { nl: ['Fase', 'fasen', 'fase'], en: ['Phase', 'phases', 'phase'], de: ['Phase', 'Phasen', 'phase'], fr: ['Phase', 'phases', 'phase'], es: ['Fase', 'fases', 'fase'] },
+      release:    { nl: ['Release', 'releases', 'release'], en: ['Release', 'releases', 'release'], de: ['Release', 'Releases', 'release'], fr: ['Version', 'versions', 'version'], es: ['Versión', 'versiones', 'versión'] },
+      stream:     { nl: ['Stream', 'streams', 'stream'], en: ['Stream', 'streams', 'stream'], de: ['Stream', 'Streams', 'stream'], fr: ['Flux', 'flux', 'flux'], es: ['Flujo', 'flujos', 'flujo'] },
+      taak:       { nl: ['Taak', 'taken', 'taak'], en: ['Task', 'tasks', 'task'], de: ['Aufgabe', 'Aufgaben', 'aufgabe'], fr: ['Tâche', 'tâches', 'tâche'], es: ['Tarea', 'tareas', 'tarea'] },
+      activiteit: { nl: ['Activiteit', 'activiteiten', 'activiteit'], en: ['Activity', 'activities', 'activity'], de: ['Aktivität', 'Aktivitäten', 'aktivität'], fr: ['Activité', 'activités', 'activité'], es: ['Actividad', 'actividades', 'actividad'] },
+      behandelaar:{ nl: ['Behandelaar', 'behandelaren', 'behandelaar'], en: ['Assignee', 'assignees', 'assignee'], de: ['Bearbeiter', 'Bearbeiter', 'bearbeiter'], fr: ['Responsable', 'responsables', 'responsable'], es: ['Responsable', 'responsables', 'responsable'] },
+      resource:   { nl: ['Resource', 'resources', 'resource'], en: ['Resource', 'resources', 'resource'], de: ['Ressource', 'Ressourcen', 'ressource'], fr: ['Ressource', 'ressources', 'ressource'], es: ['Recurso', 'recursos', 'recurso'] },
+    };
+    const TERM_PLURAL = { nl: 'en', en: 's', de: 'e', fr: 's', es: 's' };
+    const AUDIENCE_PRESETS = {
+      client: {
+        project:    { nl: ['Klant', 'klanten'], en: ['Customer', 'customers'], de: ['Kunde', 'Kunden'], fr: ['Client', 'clients'], es: ['Cliente', 'clientes'] },
+        fase:       { nl: ['Dossier', 'dossiers'], en: ['File', 'files'], de: ['Dossier', 'Dossiers'], fr: ['Dossier', 'dossiers'], es: ['Expediente', 'expedientes'] },
+        release:    { nl: ['Audit', 'audits'], en: ['Audit', 'audits'], de: ['Prüfung', 'Prüfungen'], fr: ['Audit', 'audits'], es: ['Auditoría', 'auditorías'] },
+        stream:     { nl: ['Opdracht', 'opdrachten'], en: ['Engagement', 'engagements'], de: ['Auftrag', 'Aufträge'], fr: ['Mission', 'missions'], es: ['Encargo', 'encargos'] },
+      }
+    };
+    let audience = 'project';
+    let customTerms = {};
+    let termRules = [];
+    const _escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const _cap = w => w.charAt(0).toUpperCase() + w.slice(1);
+    function rebuildTerms() {
+      termRules = [];
+      const L = I18N[lang] ? lang : 'nl';
+      const add = (find, rep) => {
+        try { termRules.push([new RegExp('(?<![\\p{L}\\p{N}])' + _escRe(find) + '(?![\\p{L}\\p{N}])', 'gu'), rep]); }
+        catch (e) { termRules.push([new RegExp('\\b' + _escRe(find) + '\\b', 'g'), rep]); }
+      };
+      if (audience === 'custom') {
+        Object.keys(TERM_WORDS).forEach(slot => {
+          const w = (customTerms[slot] || '').trim(); if (!w) return;
+          const cw = TERM_WORDS[slot][L] || TERM_WORDS[slot].nl;
+          add(cw[1], w + TERM_PLURAL[L]);
+          add(_cap(cw[1]), _cap(w + TERM_PLURAL[L]));
+          add(cw[0], _cap(w));
+          add(cw[2], w.toLowerCase());
+        });
+      } else if (AUDIENCE_PRESETS[audience]) {
+        Object.keys(AUDIENCE_PRESETS[audience]).forEach(slot => {
+          const cw = TERM_WORDS[slot][L] || TERM_WORDS[slot].nl;
+          const rep = AUDIENCE_PRESETS[audience][slot][L] || AUDIENCE_PRESETS[audience][slot].nl;
+          add(cw[1], rep[1]);
+          add(_cap(cw[1]), _cap(rep[1]));
+          add(cw[0], _cap(rep[0]));
+          add(cw[2], rep[0].toLowerCase());
+        });
+      }
+      // F/R/S-afkorting volgt dezelfde hernoeming — eerste letters van de typenamen
+      if (audience !== 'project') {
+        let src = '', dst = '', anyRep = false;
+        ['fase', 'release', 'stream'].forEach(slot => {
+          const cw = TERM_WORDS[slot][L] || TERM_WORDS[slot].nl;
+          let rep = null;
+          if (audience === 'custom' && (customTerms[slot] || '').trim()) rep = customTerms[slot].trim();
+          else if (AUDIENCE_PRESETS[audience] && AUDIENCE_PRESETS[audience][slot]) rep = AUDIENCE_PRESETS[audience][slot][L][0];
+          src += cw[0].charAt(0) + '/';
+          dst += (rep ? _cap(rep).charAt(0) : cw[0].charAt(0)) + '/';
+          if (rep) anyRep = true;
+        });
+        src = src.slice(0, -1); dst = dst.slice(0, -1);
+        if (anyRep && src !== dst) add(src, dst);
+      }
+      termRules.sort((a, b) => b[0].source.length - a[0].source.length);
+    }
+    function applyTerms(s) {
+      termRules.forEach(([re, rep]) => { s = s.replace(re, rep); });
+      return s;
     }
 
     // ============================
@@ -3863,8 +4056,8 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       }
     }
 
-    const APP_VERSION = '4.8';
-    const APP_BUILD = '2026-11-17-02'; // stempel per release ophogen — PWA update-check vergelijkt hierop
+    const APP_VERSION = '4.9.1';
+    const APP_BUILD = '2026-12-27-01'; // stempel per release ophogen — PWA update-check vergelijkt hierop
 
     // Instance ID: derived from file URL so each copy has its own data,
     // persisted in the 'instances' store for stability across URL changes.
@@ -4645,7 +4838,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       if (!sel) return;
       proj = proj || currentProject;
       const res = resources || [];
-      sel.innerHTML = res.map(r => `<option value='${r.id}'>${escapeHtml(r.name)} - ${t('res_t_' + r.type)} EUR${r.unitCost}</option>`).join('') || `<option value=''>-</option>`;
+      sel.innerHTML = res.map(r => `<option value='${r.id}'>${escapeHtml(r.name)} - ${t('res_t_' + r.type)} EUR${fmtCost(r.unitCost)}</option>`).join('') || `<option value=''>-</option>`;
       _aResTmp = (act.resources || []).map(x => ({ rid: x.rid, qty: x.qty }));
       aResRender();
     }
@@ -4656,7 +4849,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       el.innerHTML = _aResTmp.map((l, i) => {
         const r = resOf(proj, l.rid);
         const line = r ? (r.unitCost || 0) * (l.qty || 0) : 0;
-        return `<div style='display:flex; gap:6px; align-items:center; padding:2px 0'><span style='flex:1'>${escapeHtml(r ? r.name : '?')} x ${l.qty}${r ? ' (' + escapeHtml(t('res_t_' + r.type)) + ')' : ''}</span><span class='finmask' style='font-size:12px; opacity:.75'>EUR ${Math.round(line * 100) / 100}</span><button class='btn' style='padding:1px 7px' onclick='aResDel(${i})'>X</button></div>`;
+        return `<div style='display:flex; gap:6px; align-items:center; padding:2px 0'><span style='flex:1'>${escapeHtml(r ? r.name : '?')} x ${l.qty}${r ? ' (' + escapeHtml(t('res_t_' + r.type)) + ')' : ''}</span><span class='finmask' style='font-size:12px; opacity:.75'>EUR ${fmtCost(line)}</span><button class='btn' style='padding:1px 7px' onclick='aResDel(${i})'>X</button></div>`;
       }).join('') || `<span style='opacity:.6'>-</span>`;
     }
     function aResAdd() {
@@ -4675,14 +4868,14 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       const res = currentProject.resources || [];
       const can = canEditP(currentProject);
       el.innerHTML = (res.length ? `<table style='width:100%; border-collapse:collapse; font-size:13px'>` +
-        res.map((r, i) => `<tr style='border-top:1px solid var(--border-color)'><td style='padding:5px 4px'><b>${escapeHtml(r.name)}</b><br><span style='font-size:11px;opacity:.65'>${escapeHtml(r.remarks || '')}${r.contractRef ? ' | ' + escapeHtml(r.contractRef) : ''}</span></td><td style='padding:5px 4px; text-align:center'>${t('res_t_' + r.type)}</td><td style='padding:5px 4px; text-align:center'><span class='finmask'>EUR ${r.unitCost}</span></td><td style='padding:5px 4px; text-align:center'>${r.vat || 0}%</td><td style='padding:5px 4px; text-align:right'>${can ? `<button class='btn' style='padding:2px 8px' onclick='pdResDel(${i})'>X</button>` : ''}</td></tr>`).join('') + `</table>` : `<p style='opacity:.6;font-size:13px'>-</p>`) +
-      (can ? `<div style='display:flex; gap:6px; margin-top:10px; flex-wrap:wrap'><input id='pdResName' placeholder='${t('res_name')}' style='flex:2; min-width:120px; padding:5px 8px'><select id='pdResType' style='padding:5px 8px'>${['hour','day','week','month','onetime'].map(x => `<option value='${x}'>${t('res_t_' + x)}</option>`).join('')}</select><input id='pdResCost' type='number' min='0' step='0.01' placeholder='EUR' style='width:80px; padding:5px 8px'><input id='pdResVat' type='number' min='0' step='1' placeholder='VAT%' style='width:64px; padding:5px 8px'><input id='pdResRef' placeholder='${t('res_contract')}' style='flex:1; min-width:90px; padding:5px 8px'><input id='pdResCC' placeholder='${t('res_cc')}' style='width:110px; padding:5px 8px'><button class='btn btn-primary' onclick='pdResAdd()'>+ ${t('add')}</button></div><input id='pdResRem' placeholder='${t('res_remarks')}' style='width:100%; margin-top:6px; padding:5px 8px'>` : '');
+        res.map((r, i) => `<tr style='border-top:1px solid var(--border-color)'><td style='padding:5px 4px'><b>${escapeHtml(r.name)}</b><br><span style='font-size:11px;opacity:.65'>${escapeHtml(r.remarks || '')}${r.contractRef ? ' | ' + escapeHtml(r.contractRef) : ''}${r.category ? ' | ' + escapeHtml(r.category) : ''}</span></td><td style='padding:5px 4px; text-align:center'>${t('res_t_' + r.type)}</td><td style='padding:5px 4px; text-align:center'><span class='finmask'>EUR ${fmtCost(r.unitCost)}</span></td><td style='padding:5px 4px; text-align:center'>${r.vat || 0}%</td><td style='padding:5px 4px; text-align:right'>${can ? `<button class='btn' style='padding:2px 8px' onclick='pdResDel(${i})'>X</button>` : ''}</td></tr>`).join('') + `</table>` : `<p style='opacity:.6;font-size:13px'>-</p>`) +
+      (can ? `<div style='display:flex; gap:6px; margin-top:10px; flex-wrap:wrap'><input id='pdResName' placeholder='${t('res_name')}' style='flex:2; min-width:120px; padding:5px 8px'><select id='pdResType' style='padding:5px 8px'>${['hour','day','week','month','onetime'].map(x => `<option value='${x}'>${t('res_t_' + x)}</option>`).join('')}</select><input id='pdResCost' type='text' inputmode='decimal' placeholder='EUR' style='width:80px; padding:5px 8px'><input id='pdResVat' type='number' min='0' step='1' placeholder='VAT%' style='width:64px; padding:5px 8px'><input id='pdResRef' placeholder='${t('res_contract')}' style='flex:1; min-width:90px; padding:5px 8px'><input id='pdResCC' placeholder='${t('res_cc')}' style='width:110px; padding:5px 8px'><button class='btn btn-primary' onclick='pdResAdd()'>+ ${t('add')}</button></div><input id='pdResCat' list='resCatList' placeholder='${t('res_cat')}' style='width:160px; margin-top:6px; padding:5px 8px'><input id='pdResRem' placeholder='${t('res_remarks')}' style='flex:1; min-width:160px; margin-top:6px; padding:5px 8px'>` : '');
     }
     function pdResAdd() {
       const name = (document.getElementById('pdResName').value || '').trim();
       if (!name || !currentProject) return;
       currentProject.resources = currentProject.resources || [];
-      currentProject.resources.push({ id: uid(), name, type: document.getElementById('pdResType').value, unitCost: parseFloat(document.getElementById('pdResCost').value) || 0, vat: parseFloat(document.getElementById('pdResVat').value) || 0, contractRef: (document.getElementById('pdResRef').value || '').trim(), costCenter: (document.getElementById('pdResCC').value || '').trim(), remarks: (document.getElementById('pdResRem').value || '').trim() });
+      currentProject.resources.push({ id: uid(), name, type: document.getElementById('pdResType').value, unitCost: parseMoney(document.getElementById('pdResCost').value), vat: parseMoney(document.getElementById('pdResVat').value), contractRef: (document.getElementById('pdResRef').value || '').trim(), costCenter: (document.getElementById('pdResCC').value || '').trim(), category: (document.getElementById('pdResCat').value || '').trim(), remarks: (document.getElementById('pdResRem').value || '').trim() });
       save(); pdResRender();
     }
     function pdResDel(i) {
@@ -4750,10 +4943,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     // #31: Resource rapport — gebruikte resources/kosten per periode, gegroepeerd op kostenplaats
     function openResReport() { document.getElementById('resRepModal').style.display = 'block'; }
     function closeResRepModal() { document.getElementById('resRepModal').style.display = 'none'; }
-    function genResReport() {
-      const from = document.getElementById('rrFrom').value;
-      const to = document.getElementById('rrTo').value;
-      const M = v => (Math.round(v * 100) / 100).toLocaleString(loc());
+    function collectResReport(from, to) {
       const groups = {};
       projects.forEach(p => {
         if (selectedProjectFilter && p.id !== selectedProjectFilter) return;
@@ -4768,12 +4958,18 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
             const ex = (r.unitCost || 0) * (l.qty || 0);
             const inc = ex * (1 + (r.vat || 0) / 100);
             const g = groups[cc] || (groups[cc] = { rows: {}, ex: 0, inc: 0 });
-            const row = g.rows[l.rid] || (g.rows[l.rid] = { name: r.name, qty: 0, type: r.type, unit: r.unitCost || 0, vat: r.vat || 0, ex: 0, inc: 0 });
+            const row = g.rows[l.rid] || (g.rows[l.rid] = { name: r.name, category: r.category || '', qty: 0, type: r.type, unit: r.unitCost || 0, vat: r.vat || 0, ex: 0, inc: 0 });
             row.qty += l.qty || 0; row.ex += ex; row.inc += inc; g.ex += ex; g.inc += inc;
           });
         });
       });
-      const ccs = Object.keys(groups).sort();
+      return { groups, ccs: Object.keys(groups).sort() };
+    }
+    function genResReport() {
+      const from = parseDateInput(document.getElementById('rrFrom').value) || '';
+      const to = parseDateInput(document.getElementById('rrTo').value) || '';
+      const M = v => (Math.round(v * 100) / 100).toLocaleString(loc());
+      const { groups, ccs } = collectResReport(from, to);
       if (!ccs.length) { document.getElementById('rrBody').innerHTML = `<p style='opacity:.6'>${t('rr_empty')}</p>`; return; }
       let totEx = 0, totIn = 0;
       const th = (x, r) => `<th style='text-align:${r ? 'right' : 'left'};padding:4px;border-bottom:2px solid var(--border-color)'>${x}</th>`;
@@ -4791,6 +4987,13 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     function openSettings() {
       document.getElementById('setHideFin').checked = hideFin;
       document.getElementById('setAutoWbs').checked = autoWbs;
+      document.getElementById('setDateFmt').value = dateFmt;
+      document.getElementById('setAudience').value = audience;
+      document.getElementById('audCustomList').style.display = audience === 'custom' ? 'block' : 'none';
+      document.getElementById('audCustomInputs').innerHTML = Object.keys(TERM_WORDS).map(slot => {
+        const cw = TERM_WORDS[slot][lang] || TERM_WORDS[slot].nl;
+        return `<input id='audTerm_${slot}' placeholder='${escapeHtml(cw[0])}' value='${escapeHtml(customTerms[slot] || '')}' style='padding:5px 8px'>`;
+      }).join('');
       document.getElementById('setKanbanList').innerHTML = STATUSES.map(s =>
         `<label style='display:flex;gap:6px;align-items:center;padding:1px 0;font-size:11.5px;cursor:pointer;text-align:left;margin-top:0;font-weight:normal'><input type='checkbox' data-stat='${s.v}' style='width:auto;margin:0' ${kanbanStat.includes(s.v) ? 'checked' : ''}><span class='badge status-${s.cls}' style='min-width:0;padding:0 7px;font-size:10.5px'>${escapeHtml(stLabel(s.v))}</span></label>`
       ).join('');
@@ -4805,6 +5008,19 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       await dbSet('settings', `hideFin_${instanceId}`, hideFin).catch(() => {});
       autoWbs = document.getElementById('setAutoWbs').checked;
       await dbSet('settings', `autoWbs_${instanceId}`, autoWbs).catch(() => {});
+      dateFmt = document.getElementById('setDateFmt').value;
+      await dbSet('settings', `dateFmt_${instanceId}`, dateFmt).catch(() => {});
+      applyDateFmt();
+      audience = document.getElementById('setAudience').value;
+      customTerms = {};
+      Object.keys(TERM_WORDS).forEach(slot => {
+        const v = (document.getElementById('audTerm_' + slot).value || '').trim();
+        if (v) customTerms[slot] = v;
+      });
+      await dbSet('settings', `audience_${instanceId}`, audience).catch(() => {});
+      await dbSet('settings', `audTerms_${instanceId}`, customTerms).catch(() => {});
+      rebuildTerms();
+      applyI18n();
       document.body.classList.toggle('hide-fin', hideFin);
       closeSetModal();
       masterRender();
@@ -4814,6 +5030,30 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       if (!w) return;
       w.document.write(`<html><head><meta charset='utf-8'><title>${t('res_report')}</title><style>body{font-family:Arial;font-size:12px}table{width:100%;border-collapse:collapse}td,th{padding:4px;border-bottom:1px solid #ddd}</style></head><body><h2>${t('res_report')}</h2>${document.getElementById('rrBody').innerHTML}</body></html>`);
       w.document.close(); w.print();
+    }
+    // #57: resource-rapport -> CSV (puntkomma, BOM, locale decimalen)
+    function exportResReport() {
+      const from = parseDateInput(document.getElementById('rrFrom').value) || '';
+      const to = parseDateInput(document.getElementById('rrTo').value) || '';
+      const M = v => (Math.round(v * 100) / 100).toLocaleString(loc());
+      const { groups, ccs } = collectResReport(from, to);
+      if (!ccs.length) { showErrorToast(t('rr_empty')); return; }
+      const esc = v => { v = String(v == null ? '' : v); return /[;"\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+      const rows = [[t('rr_cc'), t('res_cat'), t('res_name'), t('rr_qty'), t('res_type'), t('rr_rate'), 'VAT%', t('rr_ex'), t('rr_in')].join(';')];
+      let totEx = 0, totIn = 0;
+      ccs.forEach(cc => {
+        const g = groups[cc]; totEx += g.ex; totIn += g.inc;
+        Object.values(g.rows).forEach(r => rows.push([cc, r.category, r.name, M(r.qty), t('res_t_' + r.type), M(r.unit), r.vat, M(r.ex), M(r.inc)].map(esc).join(';')));
+        rows.push([cc, '', t('total'), '', '', '', '', M(g.ex), M(g.inc)].join(';'));
+      });
+      rows.push([t('total'), '', '', '', '', '', '', M(totEx), M(totIn)].join(';'));
+      const blob = new Blob(['\ufeff' + rows.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `resource_report_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      showToast(t('rr_csv_done').replace('{n}', rows.length - 1));
     }
     // B16: CSV-import users via admin panel
     async function adminImportCsv() {
@@ -5296,8 +5536,23 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       }
       return null;
     }
+    // Ids landen als JS-string in onclick-handlers — sanitizen tegen injectie (ook server-side afgekeurd)
+    const sanId = x => String(x == null ? '' : x).replace(/[^A-Za-z0-9_\-]/g, '_').slice(0, 80);
+    const ID_KEYS = new Set(['id', 'parent', 'assignee_id', 'user_id', 'contact_id', 'resource_id', 'owner_id', 'pid', 'cid', 'tid', 'aid']);
+    const ID_LISTS = new Set(['deps', 'depends_on']);
+    function sanIds(node) {
+      if (Array.isArray(node)) { node.forEach(sanIds); return; }
+      if (!node || typeof node !== 'object') return;
+      for (const k in node) {
+        const v = node[k];
+        if (ID_KEYS.has(k) && (typeof v === 'string' || typeof v === 'number')) node[k] = sanId(v);
+        else if (ID_LISTS.has(k) && Array.isArray(v)) node[k] = v.map(sanId);
+        else if (v && typeof v === 'object') sanIds(v);
+      }
+    }
     // Migrate old project structure (tasks directly on project) to containers
     function migrateProject(p) {
+      sanIds(p);
       if (!Array.isArray(p.containers)) {
         p.containers = [{
           id: uid(),
@@ -5318,6 +5573,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       eachActivity(p, (cc, tt, a) => {
         if (stMap[a.status]) a.status = stMap[a.status];
         else if (!STATUSES.some(x => x.v === a.status)) a.status = 'Nieuw';
+        if (a.status === 'Voltooid' && !a.doneDate) a.doneDate = localISODate(new Date());
       });
       return p;
     }
@@ -5621,8 +5877,8 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
           gct.push(row('ct', i, '', '', '\u{260E}', cn.name, (cn.company || '') + (cn.email ? ' · ' + cn.email : '')));
       });
       resources.forEach((r, i) => {
-        if (has(r.name) || has(r.remarks) || has(r.contractRef))
-          gr.push(row('r', i, '', '', '\u{2699}', r.name, '<span class="finmask">EUR ' + r.unitCost + '</span>' + ' · ' + t('res_t_' + r.type)));
+        if (has(r.name) || has(r.remarks) || has(r.contractRef) || has(r.category))
+          gr.push(row('r', i, '', '', '\u{2699}', r.name, '<span class="finmask">EUR ' + fmtCost(r.unitCost) + '</span>' + ' · ' + t('res_t_' + r.type)));
       });
       grp(L[0], gp); grp(L[1], gc); grp(L[2], gt); grp(L[3], ga); grp(L[4], gct); grp(L[5], gr);
       el.innerHTML = groups.join('') || `<p style='opacity:.6'>${L[6]} "${escapeHtml(q)}"</p>`;
@@ -5642,17 +5898,35 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       });
       if (changed) { saveResources(); save(); }
     }
+    function resCatOptions() {
+      return [...new Set(resources.map(r => (r.category || '').trim()).filter(Boolean))].sort()
+        .map(c => `<option value='${escapeHtml(c)}'></option>`).join('');
+    }
     function renderResources() {
       const el = document.getElementById('resourcesBody');
       if (!el) return;
-      el.innerHTML = (resources.length ? `<table style='width:100%; border-collapse:collapse; font-size:13px'>` +
-        resources.map((r, i) => `<tr style='border-top:1px solid var(--border-color)'><td style='padding:5px 4px'><b>${escapeHtml(r.name)}</b><br><span style='font-size:11px;opacity:.65'>${escapeHtml(r.remarks || '')}${r.contractRef ? ' | ' + escapeHtml(r.contractRef) : ''}${r.costCenter ? ' | ' + escapeHtml(r.costCenter) : ''}</span></td><td style='padding:5px 4px; text-align:center'>${t('res_t_' + r.type)}</td><td style='padding:5px 4px; text-align:center'><span class='finmask'>EUR ${r.unitCost}</span></td><td style='padding:5px 4px; text-align:center'>${r.vat || 0}%</td><td style='padding:5px 4px; text-align:right'><button class='btn' style='padding:2px 8px' onclick='openResModal(${i})'>&#9998;</button> <button class='btn' style='padding:2px 8px' onclick='resDel(${i})'>X</button></td></tr>`).join('') + `</table>` : `<p style='opacity:.6;font-size:13px'>-</p>`) +
-        `<div style='display:flex; gap:6px; margin-top:10px; flex-wrap:wrap'><input id='resName' placeholder='${t('res_name')}' style='flex:2; min-width:120px; padding:5px 8px'><select id='resType' style='padding:5px 8px'>${['hour','day','week','month','onetime'].map(x => `<option value='${x}'>${t('res_t_' + x)}</option>`).join('')}</select><input id='resCost' type='number' min='0' step='0.01' placeholder='EUR' style='width:80px; padding:5px 8px'><input id='resVat' type='number' min='0' step='1' placeholder='VAT%' style='width:64px; padding:5px 8px'><input id='resRef' placeholder='Contract ref' style='flex:1; min-width:90px; padding:5px 8px'><input id='resCC' placeholder='${t('res_cc')}' style='width:110px; padding:5px 8px'><button class='btn btn-primary' onclick='resAdd()'>+ ${t('add')}</button></div><input id='resRem' placeholder='${t('res_remarks')}' style='width:100%; margin-top:6px; padding:5px 8px'>`;
+      const dl = document.getElementById('resCatList');
+      if (dl) dl.innerHTML = resCatOptions();
+      const sorted = resources.map((r, i) => ({ r, i })).sort((x, y) => {
+        const c = (x.r.category || '').localeCompare(y.r.category || '');
+        return c || x.r.name.localeCompare(y.r.name);
+      });
+      let lastCat = null, rows = '';
+      sorted.forEach(({ r, i }) => {
+        const cat = (r.category || '').trim();
+        if (cat !== lastCat) {
+          lastCat = cat;
+          rows += `<tr><td colspan='5' style='padding:8px 4px 3px; font-weight:bold; opacity:.8'>${cat ? '🏷 ' + escapeHtml(cat) : escapeHtml(t('other'))}</td></tr>`;
+        }
+        rows += `<tr style='border-top:1px solid var(--border-color)'><td style='padding:5px 4px'><b>${escapeHtml(r.name)}</b><br><span style='font-size:11px;opacity:.65'>${escapeHtml(r.remarks || '')}${r.contractRef ? ' | ' + escapeHtml(r.contractRef) : ''}${r.costCenter ? ' | ' + escapeHtml(r.costCenter) : ''}</span></td><td style='padding:5px 4px; text-align:center'>${t('res_t_' + r.type)}</td><td style='padding:5px 4px; text-align:center'><span class='finmask'>EUR ${fmtCost(r.unitCost)}</span></td><td style='padding:5px 4px; text-align:center'>${r.vat || 0}%</td><td style='padding:5px 4px; text-align:right'><button class='btn' style='padding:2px 8px' onclick='openResModal(${i})'>&#9998;</button> <button class='btn' style='padding:2px 8px' onclick='resDel(${i})'>X</button></td></tr>`;
+      });
+      el.innerHTML = (resources.length ? `<table style='width:100%; border-collapse:collapse; font-size:13px'>${rows}</table>` : `<p style='opacity:.6;font-size:13px'>-</p>`) +
+        `<div style='display:flex; gap:6px; margin-top:10px; flex-wrap:wrap'><input id='resName' placeholder='${t('res_name')}' style='flex:2; min-width:120px; padding:5px 8px'><select id='resType' style='padding:5px 8px'>${['hour','day','week','month','onetime'].map(x => `<option value='${x}'>${t('res_t_' + x)}</option>`).join('')}</select><input id='resCost' type='text' inputmode='decimal' placeholder='EUR' style='width:80px; padding:5px 8px'><input id='resVat' type='number' min='0' step='1' placeholder='VAT%' style='width:64px; padding:5px 8px'><input id='resRef' placeholder='Contract ref' style='flex:1; min-width:90px; padding:5px 8px'><input id='resCC' placeholder='${t('res_cc')}' style='width:110px; padding:5px 8px'><button class='btn btn-primary' onclick='resAdd()'>+ ${t('add')}</button></div><input id='resCat' list='resCatList' placeholder='${t('res_cat')}' style='width:160px; margin-top:6px; padding:5px 8px'><input id='resRem' placeholder='${t('res_remarks')}' style='flex:1; min-width:160px; margin-top:6px; padding:5px 8px'>`;
     }
     function resAdd() {
       const name = (document.getElementById('resName').value || '').trim();
       if (!name) return;
-      resources.push({ id: uid(), name, type: document.getElementById('resType').value, unitCost: parseFloat(document.getElementById('resCost').value) || 0, vat: parseFloat(document.getElementById('resVat').value) || 0, contractRef: (document.getElementById('resRef').value || '').trim(), costCenter: (document.getElementById('resCC').value || '').trim(), remarks: (document.getElementById('resRem').value || '').trim() });
+      resources.push({ id: uid(), name, type: document.getElementById('resType').value, unitCost: parseMoney(document.getElementById('resCost').value), vat: parseMoney(document.getElementById('resVat').value), contractRef: (document.getElementById('resRef').value || '').trim(), costCenter: (document.getElementById('resCC').value || '').trim(), category: (document.getElementById('resCat').value || '').trim(), remarks: (document.getElementById('resRem').value || '').trim() });
       saveResources(); renderResources();
     }
     function resDel(i) {
@@ -5671,9 +5945,11 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       document.getElementById('resMTtl').textContent = i >= 0 ? 'Resource bewerken' : 'Nieuwe resource';
       document.getElementById('resMType').innerHTML = ['hour','day','week','month','onetime'].map(x => `<option value='${x}' ${x === r.type ? 'selected' : ''}>${t('res_t_' + x)}</option>`).join('');
       document.getElementById('resMName').value = r.name;
-      document.getElementById('resMCost').value = r.unitCost;
+      document.getElementById('resMCost').value = fmtCost(r.unitCost);
       document.getElementById('resMVat').value = r.vat;
       document.getElementById('resMRef').value = r.contractRef || '';
+      document.getElementById('resCatList').innerHTML = resCatOptions();
+      document.getElementById('resMCat').value = r.category || '';
       document.getElementById('resMCC').value = r.costCenter || '';
       document.getElementById('resMRem').value = r.remarks || '';
       document.getElementById('resModal').style.display = 'block';
@@ -5682,7 +5958,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     function resModalSave() {
       const name = (document.getElementById('resMName').value || '').trim();
       if (!name) return;
-      const r = { name, type: document.getElementById('resMType').value, unitCost: parseFloat(document.getElementById('resMCost').value) || 0, vat: parseFloat(document.getElementById('resMVat').value) || 0, contractRef: (document.getElementById('resMRef').value || '').trim(), costCenter: (document.getElementById('resMCC').value || '').trim(), remarks: (document.getElementById('resMRem').value || '').trim() };
+      const r = { name, type: document.getElementById('resMType').value, unitCost: parseMoney(document.getElementById('resMCost').value), vat: parseMoney(document.getElementById('resMVat').value), contractRef: (document.getElementById('resMRef').value || '').trim(), costCenter: (document.getElementById('resMCC').value || '').trim(), category: (document.getElementById('resMCat').value || '').trim(), remarks: (document.getElementById('resMRem').value || '').trim() };
       let rid;
       if (resModalIdx >= 0) { rid = resources[resModalIdx].id; resources[resModalIdx] = Object.assign(resources[resModalIdx], r); }
       else { rid = uid(); resources.push(Object.assign({ id: rid }, r)); }
@@ -5751,8 +6027,8 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       saveBtn.disabled = ro;
       saveBtn.style.opacity = ro ? '0.5' : '1';
       saveBtn.style.cursor = ro ? 'not-allowed' : 'pointer';
-      aStart.value = a.startDate;
-      aDeadline.value = a.deadline;
+      setDateInpVal(aStart, a.startDate);
+      setDateInpVal(aDeadline, a.deadline);
       aStatus.value = a.status;
       aPriority.value = a.priority;
       document.getElementById('aMilestone').checked = !!a.milestone;
@@ -5765,7 +6041,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       aSetTab('plan');
       aComplexity.value = a.complexity !== undefined && a.complexity !== null && a.complexity !== '' ? String(a.complexity) : '';
       aDocFill(a);
-      aSprintStart.value = a.sprintStart || '';
+      setDateInpVal(aSprintStart, a.sprintStart);
       aSprintDays.value = a.sprintDays || '';
       updateSprintEnd();
       aSprintStart.oninput = updateSprintEnd;
@@ -5863,11 +6139,12 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     }
 
     function updateSprintEnd() {
-      const end = addWorkdays(aSprintStart.value, aSprintDays.value);
+      const end = addWorkdays(parseDateInput(aSprintStart.value) || '', aSprintDays.value);
       aSprintEnd.textContent = end ? t('sprint_end_prefix') + fmtDate(end) : '';
       // Sprint-einde later dan deadline -> deadline automatisch meenemen
       const endStr = end ? (typeof end === 'string' ? end : end.toISOString().slice(0, 10)) : '';
-      if (endStr && aDeadline.value && endStr > aDeadline.value) aDeadline.value = endStr;
+      const dl = parseDateInput(aDeadline.value) || '';
+      if (endStr && dl && endStr > dl) aDeadline.value = fmtISODate(endStr);
     }
 
     // Scoped save: a member saves ONE assigned activity via the server (blob untouched)
@@ -5917,8 +6194,15 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       const role = ap ? pRole(ap) : 'owner';
       if (role === 'reviewer') { showErrorToast(t('pro_readonly_alert')); closeModal(); return; }
       if (role === 'member' && !isOwnActivity(currentActivity)) { showErrorToast(t('pro_member_only_assigned')); closeModal(); return; }
+      // #81: datumvelden zijn tekst — parse naar ISO, weiger ongeldige invoer
+      const newStart = parseDateInput(aStart.value);
+      const newDeadline = parseDateInput(aDeadline.value);
+      const newSprintStart = parseDateInput(aSprintStart.value);
+      if ((aStart.value.trim() && newStart === null) || (aDeadline.value.trim() && newDeadline === null) || (aSprintStart.value.trim() && newSprintStart === null)) {
+        showErrorToast(t('date_invalid'));
+        return;
+      }
       const oldDeadline = currentActivity.deadline || '';
-      const newDeadline = aDeadline.value;
       if (oldDeadline !== newDeadline) {
         currentNoteLog.push({
           id: uid(),
@@ -5937,28 +6221,28 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       if (depV && aPrj) {
         const dm = depMap(aPrj);
         const pe = dm[depV] && dm[depV].end;
-        if (pe && aStart.value && aStart.value < pe) { showErrorToast(t('dep_blocked')); return; }
+        if (pe && newStart && newStart < pe) { showErrorToast(t('dep_blocked')); return; }
       }
       Object.assign(currentActivity, {
         title: aTitle.value,
         assignee: aAssignee.value,
         assignee_id: aAssignee.value ? (assigneeUser ? assigneeUser.id : (currentActivity.assignee_id ?? null)) : null,
-        startDate: aStart.value,
-        deadline: aDeadline.value,
+        startDate: newStart,
+        deadline: newDeadline,
         status: aStatus.value,
         doneDate: aStatus.value === 'Voltooid' ? (currentActivity.doneDate || new Date().toISOString().slice(0, 10)) : null,
         priority: aPriority.value,
-        cost: _aResTmp.length ? actResCost(aPrj, { resources: _aResTmp }) : (parseFloat(aCost.value) || 0),
+        cost: _aResTmp.length ? actResCost(aPrj, { resources: _aResTmp }) : parseMoney(aCost.value),
         complexity: aComplexity.value === '' ? null : aComplexity.value.trim(),
-        sprintStart: aSprintStart.value || '',
+        sprintStart: newSprintStart || '',
         sprintDays: parseInt(aSprintDays.value) || 0,
         docs: _aDocsTmp.map(d => ({ desc: d.desc, url: d.url })),
         noteLog: currentNoteLog,
         notes: currentNoteLog.map(n => n.text).join('\n'),
         milestone: document.getElementById('aMilestone').checked,
         depends_on: document.getElementById('aDeps').value ? [document.getElementById('aDeps').value] : [],
-        budgetCost: parseFloat(document.getElementById('aBudget').value) || 0,
-        forecastCost: parseFloat(document.getElementById('aForecast').value) || 0,
+        budgetCost: parseMoney(document.getElementById('aBudget').value),
+        forecastCost: parseMoney(document.getElementById('aForecast').value),
         resources: _aResTmp
       });
       save(); // local cache + (if owner/trusted) full sync; members sync scoped
@@ -6362,7 +6646,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         const actCount = (c.tasks || []).reduce((n, t) => n + (t.activities || []).length, 0);
         return `
           <tr>
-            <td>${containerTypeBadge(c.type)} ${escapeHtml(c.title)}</td>
+            <td>${tContainer(c.type)}: ${escapeHtml(c.title)}</td>
             <td>${(c.tasks || []).length}</td>
             <td>${actCount}</td>
             <td>${cd.start ? fmtDate(cd.start) : '-'}</td>
@@ -6430,7 +6714,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
           <tr><th>${t('milestone')}</th><th>${t('frs_label')}</th><th>${t('deadline')}</th><th>${t('status')}</th></tr>
           ${milestoneRows.map(m => `
             <tr>
-              <td>🎯 ${escapeHtml(m.title)}</td>
+              <td>${escapeHtml(m.title)}</td>
               <td>${escapeHtml(m.container)}</td>
               <td${m.statusCls === 'slecht' ? " class='overdue'" : ''}>${escapeHtml(m.deadline)}</td>
               <td><span class="baseline-status ${m.statusCls}">${t(m.statusKey)}</span></td>
@@ -6456,7 +6740,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
               <td>${escapeHtml(taskTitle || '-')}</td>
               <td>${escapeHtml(a.title)}${overdue ? ' <span style="color:#c62828">⚠️</span>' : ''}</td>
               <td>${escapeHtml(a.assignee || '')}</td>
-              <td class='${overdue ? 'overdue' : ''}'>${escapeHtml(a.deadline || '')}</td>
+              <td class='${overdue ? 'overdue' : ''}'>${escapeHtml(fmtISODate(a.deadline))}</td>
               <td>${statusBadge(a.status)}</td>
               <td>${daysLate !== null ? daysLate + ' ' + t('wd') : '-'}</td>
             </tr>` + (devNotes ? `<tr><td colspan='6' style='padding:4px 10px'>${devNotes}</td></tr>` : ''));
@@ -6464,7 +6748,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         visitActs(c.activities, null); // container-level activities
         (c.tasks || []).forEach(task => visitActs(task.activities, task.title));
         if (rows.length) {
-          attentionHtml += `<h3 style='margin:15px 0 8px'>${containerTypeBadge(c.type)} ${escapeHtml(c.title)}</h3>
+          attentionHtml += `<h3 style='margin:15px 0 8px'>${tContainer(c.type)}: ${escapeHtml(c.title)}</h3>
             <table class='report-table'>
               <tr><th>${t('task')}</th><th>${t('activity')}</th><th>${t('assignee')}</th><th>${t('deadline')}</th><th>${t('status')}</th><th>${t('days_late')}</th></tr>
               ${rows.join('')}
@@ -6507,11 +6791,11 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
             </div>
             <div class='report-kpi-item'>
               <div class='report-kpi-value'>${pDates.start ? fmtDate(pDates.start) : '-'}</div>
-              <div class='report-kpi-label'>${t('proj_start')}</div>
+              <div class='report-kpi-label'>${t('start_date')}</div>
             </div>
             <div class='report-kpi-item'>
               <div class='report-kpi-value'>${pDates.end ? fmtDate(pDates.end) : '-'}</div>
-              <div class='report-kpi-label'>${t('proj_deadline')}</div>
+              <div class='report-kpi-label'>${t('deadline')}</div>
             </div>
             <div class='report-kpi-item'>
               <div class='report-kpi-value'>${pDates.start && pDates.end ? pDates.workdays : '-'}</div>
@@ -6664,7 +6948,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       computeWbs(proj);
       const map = depMap(proj);
       const cur = (task.depends_on || [])[0] || '';
-      sel.innerHTML = `<option value=''>-</option>` + Object.keys(map)
+      sel.innerHTML = `<option value=''>${t('dep_none')}</option>` + Object.keys(map)
         .filter(id => id !== task.id && !depIsBanned(map, task.id, id))
         .map(id => `<option value='${id}' ${id === cur ? 'selected' : ''}>${escapeHtml(map[id].label)}</option>`).join('');
     }
@@ -6678,7 +6962,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       computeWbs(proj);
       const map = depMap(proj);
       const cur = (act.depends_on || [])[0] || '';
-      sel.innerHTML = `<option value=''>-</option>` + Object.keys(map)
+      sel.innerHTML = `<option value=''>${t('dep_none')}</option>` + Object.keys(map)
         .filter(id => id !== act.id && !depIsBanned(map, act.id, id))
         .map(id => `<option value='${id}' ${id === cur ? 'selected' : ''}>${escapeHtml(map[id].label)}</option>`).join('');
       if (kidsEl) {
@@ -7087,6 +7371,25 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     // ============================
     // Contacts
     // ============================
+    // #54: contactkaart van een behandelaar direct openen (naam -> contact)
+    function openContactByName(name) {
+      const n = (name || '').trim();
+      if (!n) return;
+      const c = (contacts || []).find(x => (x.name || '').trim().toLowerCase() === n.toLowerCase());
+      if (c) { openContactModal(c); return; }
+      openContactModal(); // geen kaart gevonden: nieuwe aanmaken, naam ingevuld
+      cName.value = n;
+    }
+    function openAssigneeContact() { openContactByName(aAssignee.value); }
+    function openActivityContact(pid, aid, ev) {
+      if (ev) ev.stopPropagation();
+      const p = projects.find(x => x.id === pid);
+      if (!p) return;
+      let nm = '';
+      eachActivity(p, (cc, tt, a) => { if (a.id === aid) nm = a.assignee; });
+      openContactByName(nm);
+    }
+
     function openContactModal(contact = null) {
       currentContact = contact;
       if (contact) {
@@ -7207,6 +7510,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       syncContactsFromProjects();
       const search = (contactSearch.value || '').toLowerCase();
       contactsList.innerHTML = '';
+      ctVisibleIds.length = 0;
 
       const grouped = {};
       contacts.forEach(c => {
@@ -7241,9 +7545,11 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         groupDiv.appendChild(header);
 
         filteredContacts.forEach(c => {
+          ctVisibleIds.push(c.id);
           const contactDiv = document.createElement('div');
           contactDiv.className = 'contact-item';
           contactDiv.innerHTML = `
+            <input type='checkbox' class='ct-sel' data-sel-id='${c.id}' ${ctSel.has(c.id) ? 'checked' : ''} title='${escapeHtml(c.email || '')}'>
             <div class='contact-name'>${escapeHtml(c.name)}</div>
             <div class='contact-role'>${escapeHtml(c.role || '')}</div>
             ${c.phone ? `<div class='contact-detail'>📞 <a href='tel:${escapeHtml(c.phone)}'>${escapeHtml(c.phone)}</a></div>` : ''}
@@ -7254,6 +7560,10 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
               <button class='btn' data-delete-id='${c.id}'>X</button>
             </div>
           `;
+          contactDiv.querySelector('[data-sel-id]').onchange = (e) => {
+            if (e.target.checked) ctSel.add(c.id); else ctSel.delete(c.id);
+            ctSyncSelAll();
+          };
           contactDiv.querySelector('[data-contact-id]').onclick = () => {
             const contact = contacts.find(x => x.id === c.id);
             if (contact) openContactModal(contact);
@@ -7268,6 +7578,95 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       if (contactsList.children.length === 0) {
         contactsList.innerHTML = `<div style="text-align:center; padding:20px; opacity:0.7">${t('no_contacts')}</div>`;
       }
+      ctSyncSelAll();
+    }
+
+    // #59: maillist — geselecteerde contacten -> mailto bcc
+    const ctSel = new Set();
+    const ctVisibleIds = [];
+    function ctSyncSelAll() {
+      const box = document.getElementById('ctSelAll');
+      if (!box) return;
+      const vis = ctVisibleIds.length;
+      const selVis = ctVisibleIds.filter(id => ctSel.has(id)).length;
+      box.checked = vis > 0 && selVis === vis;
+      box.indeterminate = selVis > 0 && selVis < vis;
+    }
+    function ctSelAllToggle() {
+      const on = document.getElementById('ctSelAll').checked;
+      ctVisibleIds.forEach(id => { if (on) ctSel.add(id); else ctSel.delete(id); });
+      renderContacts();
+    }
+    function ctMailList() {
+      const mails = [...ctSel].map(id => contacts.find(c => c.id === id)).filter(c => c && c.email).map(c => c.email.trim());
+      if (!mails.length) { showErrorToast(t('ct_mail_none')); return; }
+      location.href = 'mailto:?bcc=' + mails.join(',');
+    }
+
+    // #56: contacten CSV export/import (puntkomma-gescheiden, Excel-versie)
+    function contactsExport() {
+      const esc = v => { v = String(v == null ? '' : v); return /[;"\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+      const rows = ['name;company;role;phone;email;avail'];
+      contacts.forEach(c => rows.push([c.name, c.company, c.role, c.phone, c.email, c.avail].map(esc).join(';')));
+      const blob = new Blob(['\ufeff' + rows.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+      // BOM zorgt dat Excel UTF-8 correct opent
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `contacts_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      showToast(t('ct_export_done').replace('{n}', contacts.length));
+    }
+    function parseCsvRows(text) {
+      if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+      const first = (text.split(/\r?\n/)[0] || '');
+      const d = (first.split(';').length >= first.split(',').length) ? ';' : ',';
+      const rows = []; let cur = [], val = '', inQ = false;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        if (inQ) {
+          if (ch === '"') { if (text[i + 1] === '"') { val += '"'; i++; } else inQ = false; }
+          else val += ch;
+        } else if (ch === '"') inQ = true;
+        else if (ch === d) { cur.push(val); val = ''; }
+        else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; cur.push(val); val = ''; if (cur.length > 1 || cur[0] !== '') rows.push(cur); cur = []; }
+        else val += ch;
+      }
+      cur.push(val);
+      if (cur.length > 1 || cur[0] !== '') rows.push(cur);
+      return rows;
+    }
+    function contactsImport(input) {
+      const file = input.files && input.files[0];
+      input.value = '';
+      if (!file) return;
+      const rd = new FileReader();
+      rd.onload = () => {
+        try {
+          const rows = parseCsvRows(String(rd.result || ''));
+          if (!rows.length) { showErrorToast(t('ct_import_err')); return; }
+          const aliases = { name: ['name', 'naam'], company: ['company', 'bedrijf', 'firma', 'organisatie', 'organization'], role: ['role', 'rol', 'functie', 'function'], phone: ['phone', 'telefoon', 'tel', 'telefoonnummer'], email: ['email', 'e-mail', 'mail', 'e-mailadres'], avail: ['avail', 'beschikbaarheid', 'availability', 'opmerkingen', 'remarks', 'notities', 'notes'] };
+          let header = null, start = 0;
+          const h = rows[0].map(x => x.trim().toLowerCase());
+          if (h.some(x => Object.values(aliases).flat().includes(x))) { header = h; start = 1; }
+          const byName = new Map(contacts.map(c => [(c.name || '').trim().toLowerCase(), c]));
+          let added = 0, updated = 0, skipped = 0;
+          for (let i = start; i < rows.length; i++) {
+            const r = rows[i];
+            const get = (f, pos) => { if (header) { const j = header.findIndex(x => aliases[f].includes(x)); return j >= 0 ? (r[j] || '').trim() : ''; } return (r[pos] || '').trim(); };
+            const name = get('name', 0);
+            if (!name) { skipped++; continue; }
+            const data = { name, company: get('company', 1), role: get('role', 2), phone: get('phone', 3), email: get('email', 4), avail: get('avail', 5) };
+            const ex = byName.get(name.toLowerCase());
+            if (ex) { Object.keys(data).forEach(k => { if (!ex[k] && data[k]) ex[k] = data[k]; }); updated++; }
+            else { const nc = Object.assign({ id: uid() }, data); contacts.push(nc); byName.set(name.toLowerCase(), nc); added++; }
+          }
+          saveContacts();
+          renderContacts();
+          showToast(t('ct_import_done').replace('{a}', added).replace('{u}', updated).replace('{s}', skipped));
+        } catch (e) { showErrorToast(t('ct_import_err')); }
+      };
+      rd.readAsText(file);
     }
 
     // ============================
@@ -7317,6 +7716,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       ganttViewMode = viewMode;
       saveSetting('ganttView', viewMode);
       renderGantt();
+      setTimeout(ganttGoToday, 0); // sprong tussen tijdschalen: scroll direct naar vandaag
     }
 
 
@@ -7435,7 +7835,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
                 📅 ${a.startDate === dateStr ? t('start_date') : t('deadline')}
                 ${overdue ? ' ⚠️ ' + t('overdue_n') : ''}
               </div>
-              <div style='font-size:12px'>👤 ${escapeHtml(a.assignee || t('unknown'))}</div>
+              <div style='font-size:12px'>${a.assignee ? `<span class='contact-link' title="${t('tip_open_contact')}" onclick="openActivityContact('${a.projectId}','${a.id}',event)">👤 ${escapeHtml(a.assignee)}</span>` : '👤 ' + escapeHtml(t('unknown'))}</div>
             </div>
           `;
         });
@@ -7820,6 +8220,8 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
           items.push({ icon: '✂️', label: t('cut_activity'), fn: `cutActivity('${pid}','${tid}','${aid}')` });
           items.push({ icon: '⧉', label: t('duplicate'), fn: `duplicateActivity('${pid}','${tid}','${aid}')` });
           if (actClipboard && actClipboard.kind === 'activity') items.push({ icon: '📥', label: t('paste'), fn: `pasteNextTo('${pid}','${tid}')` });
+          items.push({ icon: '⬆️', label: t('move_up'), fn: `moveActivity('${pid}','${tid}','${aid}',-1)` });
+          items.push({ icon: '⬇️', label: t('move_down'), fn: `moveActivity('${pid}','${tid}','${aid}',1)` });
           items.push({ icon: 'X', label: t('delete'), fn: `deleteActivity('${pid}','${tid}','${aid}')` });
         }
         // B23: more actions here later (assign to me, deep-copy w/ notes)
@@ -7947,8 +8349,8 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
             card.innerHTML = `
               <div class='kanban-card-title'>${escapeHtml(a.title)}</div>
-              <div class='kanban-card-meta'><span class='kanban-card-priority ${priorityClasses[a.priority] || ''}' style='margin-top:0'>${escapeHtml(tPriority(a.priority))}</span>${a.complexity !== null && a.complexity !== undefined ? ' · Cx' + a.complexity : ''}${a.deadline ? ' · 📅 ' + escapeHtml(a.deadline) + (overdue ? ' ⚠️' : '') : ''}</div>
-              <div class='kanban-card-meta'>👤 ${escapeHtml(a.assignee || t('unknown'))}</div>
+              <div class='kanban-card-meta'><span class='kanban-card-priority ${priorityClasses[a.priority] || ''}' style='margin-top:0'>${escapeHtml(tPriority(a.priority))}</span>${a.complexity !== null && a.complexity !== undefined ? ' · Cx' + a.complexity : ''}${a.deadline ? ' · 📅 ' + escapeHtml(fmtISODate(a.deadline)) + (overdue ? ' ⚠️' : '') : ''}</div>
+              <div class='kanban-card-meta'>${a.assignee ? `<span class='contact-link' title="${t('tip_open_contact')}" onclick="openActivityContact('${p.id}','${a.id}',event)">👤 ${escapeHtml(a.assignee)}</span>` : '👤 ' + escapeHtml(t('unknown'))}</div>
               <div class='kanban-card-sub'>${task ? escapeHtml(task.title) + ' — ' : ''}${escapeHtml(c.title)}</div>
             `;
 
@@ -8025,20 +8427,24 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         titleLines.forEach((tl, ti) => parts.push(`<text x='${x}' y='${ST_Y - 32 + ti * 13}' text-anchor='middle' font-size='11.5' fill='#333'>${esc(tl)}</text>`));
         let y = ST_Y + 70;
         parts.push(`<line x1='${x}' y1='${ST_Y + 12}' x2='${x}' y2='${y}' stroke='#90a4ae' stroke-width='2'/>`);
-        const addCard = (id, title, cls, base) => {
+        const addCard = (id, title, cls, base, diamond) => {
           const ls = wrap(title);
           const h = base + (ls.length - 1) * 13;
           const cx = x - (LANE_W - 40) / 2;
           parts.push(`<rect x='${cx}' y='${y}' width='${LANE_W - 40}' height='${h}' rx='6' ${cls}/>`);
           ls.forEach((ln2, li) => parts.push(`<text x='${cx + 8}' y='${y + 15 + li * 13}' font-size='11' fill='#333'>${esc(ln2)}</text>`));
+          if (diamond) {
+            const dx = cx + LANE_W - 40 - 13, dy = y + h / 2;
+            parts.push(`<rect x='${dx - 7}' y='${dy - 7}' width='14' height='14' rx='3' fill='#00897b' stroke='#fff' stroke-width='2' transform='rotate(45 ${dx} ${dy})'/>`);
+          }
           pos[id] = { x1: cx + LANE_W - 40, y1: y + h / 2, x2: cx, y2: y + h / 2 };
           y += h + 4;
         };
         const actCard = a => {
           if (!matchesMine(a)) return;
-          const lbl = (a.milestone ? '🎯 ' : '◦ ') + a.title + (a.milestone && a.deadline ? ' · ' + rmDateLbl(a.deadline) : '');
-          const cls = a.milestone ? "fill='#fff8e1' stroke='#f9a825' stroke-width='1.5'" : "fill='#f5f5f5' stroke='#ccc'";
-          addCard(a.id, lbl, cls, 20);
+          const lbl = (a.milestone ? '' : '◦ ') + a.title + (a.milestone && a.deadline ? ' · ' + rmDateLbl(a.deadline) : '');
+          const cls = a.milestone ? "fill='none' stroke='none'" : "fill='#f5f5f5' stroke='#ccc'";
+          addCard(a.id, lbl, cls, 20, a.milestone);
         };
         (ln.c.activities || []).forEach(actCard);
         (ln.c.tasks || []).forEach(tk => {
@@ -8227,8 +8633,8 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       const s = ''; // #28: zoekveld weg
       const fa = (fAssignee.value || '').toLowerCase();
       const hd = document.getElementById('fHideDone').checked;
-      // #10: gantt toont voltooide activiteiten alleen als ze <30 dagen geleden gereed zijn
-      const skipDone = a => hd && a.status === 'Voltooid' && !(a.doneDate && (new Date() - parseLocalISO(a.doneDate)) / 86400000 <= 30);
+      // #10: voltooide activiteiten verdwijnen >30d na gereed uit de gantt; 'Verberg voltooid' verbergt álle voltooide
+      const skipDone = a => a.status === 'Voltooid' && (hd || (a.doneDate && (new Date() - parseLocalISO(a.doneDate)) / 86400000 > 30));
 
       let minDate = null;
       let maxDate = null;
@@ -8266,6 +8672,18 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       } else if (viewMode === 'month') {
         minDate = new Date(minDate.getFullYear(), minDate.getMonth() - 6, 1);
         maxDate = new Date(maxDate.getFullYear(), maxDate.getMonth() + 18, 0);
+      } else if (viewMode === 'dec') {
+        minDate = new Date(minDate.getFullYear(), minDate.getMonth() - 1, 1);
+        maxDate = new Date(maxDate.getFullYear(), maxDate.getMonth() + 7, 0);
+      } else if (viewMode === 'quarter') {
+        minDate = new Date(minDate.getFullYear(), Math.floor(minDate.getMonth() / 3) * 3 - 12, 1);
+        maxDate = new Date(maxDate.getFullYear(), maxDate.getMonth() + 36, 0);
+      } else if (viewMode === 'half') {
+        minDate = new Date(minDate.getFullYear(), Math.floor(minDate.getMonth() / 6) * 6 - 24, 1);
+        maxDate = new Date(maxDate.getFullYear(), maxDate.getMonth() + 60, 0);
+      } else if (viewMode === 'year') {
+        minDate = new Date(minDate.getFullYear() - 3, 0, 1);
+        maxDate = new Date(maxDate.getFullYear() + 8, 11, 31);
       }
 
       const totalDays = Math.ceil((maxDate - minDate) / (1000 * 60 * 60 * 24));
@@ -8275,8 +8693,16 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         dayWidth = 40;
       } else if (viewMode === 'week') {
         dayWidth = 12;
-      } else {
+      } else if (viewMode === 'month') {
         dayWidth = 3;
+      } else if (viewMode === 'dec') {
+        dayWidth = 5;
+      } else if (viewMode === 'quarter') {
+        dayWidth = 1;
+      } else if (viewMode === 'half') {
+        dayWidth = 0.5;
+      } else {
+        dayWidth = 0.3;
       }
       const totalWidth = totalDays * dayWidth;
       ganttMinDate = new Date(minDate); ganttDayWidth = dayWidth;
@@ -8311,7 +8737,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
           const weekNumber = getWeekNumber(weekStart);
           headerHTML += `<div class="gantt-date-header" style="width:${dayWidth * 7}px; flex:none; ${isTodayInWeek ? 'background:#1976d2; color:white;' : ''}">W${weekNumber}: ${weekStart.getDate()}/${weekStart.getMonth()+1}</div>`;
         }
-      } else {
+      } else if (viewMode === 'month') {
         const currentMonth = new Date(minDate);
         while (currentMonth <= maxDate) {
           const daysInMonth = new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 0).getDate();
@@ -8320,6 +8746,43 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
           const monthName = capitalizeFirst(currentMonth.toLocaleDateString(loc(), { month: 'short' }));
           headerHTML += `<div class="gantt-date-header" style="width:${dayWidth * daysInMonth}px; flex:none; ${isCurrentMonth ? 'background:#1976d2; color:white;' : ''}">${monthName} ${currentMonth.getFullYear()}</div>`;
           currentMonth.setMonth(currentMonth.getMonth() + 1);
+        }
+      } else if (viewMode === 'dec') {
+        // #79: kalender-decaden per maand (1-10, 11-20, 21-eind)
+        const cur = new Date(minDate.getFullYear(), minDate.getMonth(), 1);
+        while (cur <= maxDate) {
+          const dim = new Date(cur.getFullYear(), cur.getMonth() + 1, 0).getDate();
+          const mon = capitalizeFirst(cur.toLocaleDateString(loc(), { month: 'short' }));
+          [[1, 10], [11, 20], [21, dim]].forEach(dd => {
+            headerHTML += `<div class="gantt-date-header" style="width:${(dd[1] - dd[0] + 1) * dayWidth}px; flex:none">${dd[0]} ${mon}</div>`;
+          });
+          cur.setMonth(cur.getMonth() + 1);
+        }
+      } else if (viewMode === 'quarter') {
+        const cur = new Date(minDate.getFullYear(), Math.floor(minDate.getMonth() / 3) * 3, 1);
+        while (cur <= maxDate) {
+          const q = Math.floor(cur.getMonth() / 3) + 1;
+          let qDays = 0;
+          for (let m = 0; m < 3; m++) qDays += new Date(cur.getFullYear(), cur.getMonth() + m + 1, 0).getDate();
+          headerHTML += `<div class="gantt-date-header" style="width:${qDays * dayWidth}px; flex:none">Q${q} ${cur.getFullYear()}</div>`;
+          cur.setMonth(cur.getMonth() + 3);
+        }
+      } else if (viewMode === 'half') {
+        const cur = new Date(minDate.getFullYear(), Math.floor(minDate.getMonth() / 6) * 6, 1);
+        while (cur <= maxDate) {
+          const hf = Math.floor(cur.getMonth() / 6) + 1;
+          let hDays = 0;
+          for (let m = 0; m < 6; m++) hDays += new Date(cur.getFullYear(), cur.getMonth() + m + 1, 0).getDate();
+          headerHTML += `<div class="gantt-date-header" style="width:${hDays * dayWidth}px; flex:none">H${hf} ${cur.getFullYear()}</div>`;
+          cur.setMonth(cur.getMonth() + 6);
+        }
+      } else {
+        // year
+        const cur = new Date(minDate.getFullYear(), 0, 1);
+        while (cur <= maxDate) {
+          const yDays = new Date(cur.getFullYear() + 1, 0, 0).getDate();
+          headerHTML += `<div class="gantt-date-header" style="width:${yDays * dayWidth}px; flex:none">${cur.getFullYear()}</div>`;
+          cur.setFullYear(cur.getFullYear() + 1);
         }
       }
 
@@ -8408,21 +8871,21 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
                  style="left:${endOffsetDays * dayWidth}px; ${canDragP ? 'cursor:move; touch-action:none;' : ''}"
                  onclick="ganttBarClick('${p.id}','${task ? task.id : c.id}','${a.id}')"
                  ${canDragP ? `onmousedown="ganttBarDown(event, '${p.id}','${task ? task.id : c.id}','${a.id}', ${dayWidth})"` : ''}
-                 title="🎯 ${escapeHtml(a.title)}&#10;${escapeHtml(a.deadline)}"></div>`;
+                 title="🎯 ${escapeHtml(a.title)}&#10;${escapeHtml(fmtISODate(a.deadline))}"></div>`;
           } else {
             barHtml = `<div class="gantt-bar ${statusClass}"
                      data-aid="${a.id}"
-                     style="left:${startOffset * dayWidth}px; width:${duration * dayWidth}px; ${canDragP ? 'cursor:move; touch-action:none;' : ''}"
+                     style="left:${startOffset * dayWidth}px; width:${Math.max(duration * dayWidth, 2.5)}px; ${canDragP ? 'cursor:move; touch-action:none;' : ''}"
                      onclick="ganttBarClick('${p.id}','${task ? task.id : c.id}','${a.id}')"
                      ${canDragP ? `onmousedown="ganttBarDown(event, '${p.id}','${task ? task.id : c.id}','${a.id}', ${dayWidth})"` : ''}
-                     title="${escapeHtml(a.title)}&#10;${escapeHtml(c.title)} &gt; ${escapeHtml(task ? task.title : '')}&#10;${escapeHtml(a.startDate)} - ${escapeHtml(a.deadline)}&#10;${escapeHtml(a.assignee || '')}&#10;${canDragP ? t('gantt_drag_hint') : ''}">
+                     title="${escapeHtml(a.title)}&#10;${escapeHtml(c.title)} &gt; ${escapeHtml(task ? task.title : '')}&#10;${escapeHtml(fmtISODate(a.startDate))} - ${escapeHtml(fmtISODate(a.deadline))}&#10;${escapeHtml(a.assignee || '')}&#10;${canDragP ? t('gantt_drag_hint') : ''}">
                   ${a.title.length * 7.5 <= duration * dayWidth ? escapeHtml(a.title) : ''}
                   ${canDragP ? `<div class='gantt-resize' style='position:absolute;right:0;top:0;bottom:0;width:8px;cursor:ew-resize'></div>` : ''}
                 </div>`;
           }
           const rowHTML = `
             <div class="gantt-row">
-              <div class="gantt-name" style="padding-left:${task ? 50 : 36}px">${a.milestone ? '🎯 ' : ''}<span style='opacity:.55;font-size:10px'>${autoWbs ? (a._wbs || '') + ' ' : ''}</span>${escapeHtml(a.title)}</div>
+              <div class="gantt-name" style="padding-left:${task ? 50 : 36}px">${a.milestone ? '🎯 ' : ''}<span style='opacity:.55;font-size:10px'>${autoWbs ? (a._wbs || '') + ' ' : ''}</span>${escapeHtml(a.title)}<button class='btn gantt-menubtn' onclick="openRowMenu(event, '${p.id}','${task ? task.id : c.id}','${a.id}','actions')">⋯</button></div>
               ${gcCols({ start: a.startDate, end: a.deadline, status: a.status, priority: a.priority }, true, [p.id, task ? task.id : c.id, a.id])}
               <div class="gantt-timeline" style="width:${totalWidth}px; ${gridBg}">
                 ${barHtml}${depBadge(a, startOffset, duration)}
@@ -8470,7 +8933,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         if (!dates.start || !dates.end) return '';
         const off = Math.max(0, Math.round((dates.start - minDate) / 86400000));
         const dur = Math.max(1, Math.round((dates.end - dates.start) / 86400000) + 1);
-        return `<div class="gantt-rollup ${cls}" style="left:${off * dayWidth}px; width:${dur * dayWidth}px"></div>`;
+        return `<div class="gantt-rollup ${cls}" style="left:${off * dayWidth}px; width:${Math.max(dur * dayWidth, 2.5)}px"></div>`;
       };
 
       allRows.forEach(item => {
@@ -8482,7 +8945,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
           el.className = 'gantt-header-row p';
           const dates = p ? getProjectDates(p) : { start: null, end: null };
           el.innerHTML = `<div style='display:flex; align-items:center'>` +
-            `<div class='gn' style='width:${nameColW}px; flex-shrink:0; padding-left:10px'>${collapsed ? '▸' : '▾'} 📁 ${escapeHtml(item.name)}</div>` +
+            `<div class='gn' style='width:${nameColW}px; flex-shrink:0; padding-left:10px'>${collapsed ? '▸' : '▾'} 📁 ${escapeHtml(item.name)}<button class='btn gantt-menubtn' onclick="openRowMenu(event,'${item.pid}','','','proj')">⋯</button></div>` +
             `` + gcCols(dates) + `
             <div style='position:relative; flex:none; width:${totalWidth}px; height:26px; ${gridBg}'>${rollupBarHtml(dates, 'pf')}</div>` +
             `</div>`;
@@ -8498,7 +8961,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
             el.className = 'gantt-header-row c';
             const dates = c ? getContainerDates(c) : { start: null, end: null };
             el.innerHTML = `<div style='display:flex; align-items:center'>` +
-              `<div class='gn' style='width:${nameColW}px; flex-shrink:0; padding-left:26px'>${collapsed ? '▸' : '▾'} ${escapeHtml(item.name)}</div>` +
+              `<div class='gn' style='width:${nameColW}px; flex-shrink:0; padding-left:26px'>${collapsed ? '▸' : '▾'} ${escapeHtml(item.name)}<button class='btn gantt-menubtn' onclick="openRowMenu(event,'${item.pid}','${item.cid}','','cont')">⋯</button></div>` +
               `` + gcCols(dates) + `
             <div style='position:relative; flex:none; width:${totalWidth}px; height:26px; ${gridBg}'>${rollupBarHtml(dates, 'ct')}</div>` +
               `</div>`;
@@ -8537,7 +9000,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
               }
             }
             el.innerHTML = `<div style='display:flex; align-items:center'>` +
-              `<div class='gn' style='width:${nameColW}px; flex-shrink:0; padding-left:40px'>${collapsed ? '▸' : '▾'} 📋 ${escapeHtml(item.name)}</div>` +
+              `<div class='gn' style='width:${nameColW}px; flex-shrink:0; padding-left:40px'>${collapsed ? '▸' : '▾'} 📋 ${escapeHtml(item.name)}<button class='btn gantt-menubtn' onclick="openRowMenu(event,'${item.pid}','${item.tid}','','task')">⋯</button></div>` +
               `` + gcCols(dates) + `
             <div style='position:relative; flex:none; width:${totalWidth}px; height:26px; ${gridBg}'>${rollupBarHtml(dates, 'tk')}${tBadges}</div>` +
               `</div>`;
@@ -8862,23 +9325,31 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     // ============================
     // #41: één bord voor 3 scrum-events — backlog (refining), standup, retrospectieve
     let blMode = 'backlog';
-    const BL_MODES = { backlog: ['Nieuw', 'Ingepland'], standup: ['Ingepland', 'In uitvoer', 'In test'], retro: ['Voltooid'] };
+    const BL_MODES = { backlog: ['Nieuw', 'Ingepland', 'Geblokkeerd'], standup: ['Ingepland', 'In uitvoer', 'In test'], retro: ['Voltooid'] };
     function blSetMode(m) { blMode = m; renderBacklog(); }
     function renderBacklog() {
       // sprint-parameters in header vullen eenmalig
       const blS = document.getElementById('blStart');
-      if (blS && !blS.value) blS.value = localISODate(new Date());
+      if (blS && !blS.value) setDateInpVal(blS, localISODate(new Date()));
       document.getElementById('blModes').innerHTML = Object.keys(BL_MODES).map(m =>
         `<button class='btn' style='padding:2px 10px;${blMode === m ? 'background:var(--accent,#1976d2);color:#fff' : ''}' onclick="blSetMode('${m}')">${t('bl_' + m)}</button>`
       ).join(' ');
       const wanted = BL_MODES[blMode];
+      // sprint-venster uit de header: [blStart, blStart + blDays werkdagen]
+      const rangeStart = parseDateInput(document.getElementById('blStart').value) || '';
+      const rangeEndD = rangeStart ? addWorkdays(rangeStart, parseInt(document.getElementById('blDays').value, 10) || 10) : null;
+      const rangeEnd = rangeEndD ? localISODate(rangeEndD) : '9999-12-31';
       const items = [];
       projects.forEach(p => {
         if (selectedProjectFilter && p.id !== selectedProjectFilter) return;
         eachActivity(p, (c, t, a) => {
           if (!matchesMine(a)) return;
           if (!wanted.includes(a.status)) return;
-          if (blMode === 'retro' && !(a.sprintStart && a.sprintDays)) return;
+          if (blMode === 'retro') {
+            // voltooid én afgerond binnen het sprint-venster
+            const d = a.doneDate || a.deadline || '';
+            if (!rangeStart || !d || d < rangeStart || d > rangeEnd) return;
+          }
           items.push({ a, p, c, tk: t, sEnd: getSprintEnd(a) });
         });
       });
@@ -8920,7 +9391,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       const p = findP(pid); if (!p) return;
       eachActivity(p, (c, tt, a) => {
         if (a.id !== aid) return;
-        a.sprintStart = document.getElementById('blStart').value || localISODate(new Date());
+        a.sprintStart = parseDateInput(document.getElementById('blStart').value) || localISODate(new Date());
         a.sprintDays = parseInt(document.getElementById('blDays').value, 10) || 10;
         if (a.status === 'Nieuw') a.status = 'Ingepland';
       });
@@ -8966,7 +9437,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
             <td>${escapeHtml(task ? task.title : '-')}</td>
             <td>${escapeHtml(a.title)}</td>
             <td>${escapeHtml(a.assignee || '-')}</td>
-            <td class='${isOverdue(a.deadline) && a.status !== 'Voltooid' ? 'overdue' : ''}'>${escapeHtml(a.deadline || '-')}</td>
+            <td class='${isOverdue(a.deadline) && a.status !== 'Voltooid' ? 'overdue' : ''}'>${escapeHtml(a.deadline ? fmtISODate(a.deadline) : '-')}</td>
             <td>${statusBadge(a.status)}</td>
             ${extra}
             <td><button class='btn' style='padding:2px 8px' onclick="openActivityById('${p.id}','${task ? task.id : c.id}','${a.id}')">&#9998;</button></td>
@@ -9103,9 +9574,9 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
                   h += `<div>${a.milestone ? '🎯 ' : ''}${overdue ? '<span class="overdue">⚠️</span> ' : ''}${autoWbs && a._wbs ? `<span class='wbs-code'>${a._wbs}</span>` : ''}${escapeHtml(a.title)}${aExtra ? ` <span style='opacity:0.7'>${aExtra}</span>` : ''}</div>`;
                   h += `<div>${statusBadge(a.status)}</div>`;
                   h += `<div>${priorityBadge(a.priority)}</div>`;
-                  h += `<div>${escapeHtml(a.assignee)}</div>`;
-                  h += `<div>${escapeHtml(a.startDate || '')}</div>`;
-                  h += `<div class="${overdue ? 'overdue' : ''}">${escapeHtml(a.deadline || '')}</div>`;
+                  h += `<div>${a.assignee ? `<span class='contact-link' title="${t('tip_open_contact')}" onclick="openActivityContact('${p.id}','${a.id}',event)">${escapeHtml(a.assignee)}</span>` : ''}</div>`;
+                  h += `<div>${escapeHtml(fmtISODate(a.startDate))}</div>`;
+                  h += `<div class="${overdue ? 'overdue' : ''}">${escapeHtml(fmtISODate(a.deadline))}</div>`;
                   h += `<div style="text-align:right; white-space:nowrap">`;
                   h += `<button class='btn' onclick="openActivityById('${p.id}','${c.id}','${a.id}')">&#9998;</button>`;
                   h += `<button class='btn' aria-haspopup='menu' onclick="openRowMenu(event, '${p.id}','${c.id}','${a.id}','actions')">⋯</button>`;
@@ -9163,9 +9634,9 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
                     h += `<div>${a.milestone ? '🎯 ' : ''}${overdue ? '<span class="overdue">⚠️</span> ' : ''}${autoWbs && a._wbs ? `<span class='wbs-code'>${a._wbs}</span>` : ''}${escapeHtml(a.title)}${aExtra ? ` <span style='opacity:0.7'>${aExtra}</span>` : ''}</div>`;
                     h += `<div>${statusBadge(a.status)}</div>`;
                     h += `<div>${priorityBadge(a.priority)}</div>`;
-                    h += `<div>${escapeHtml(a.assignee)}</div>`;
-                    h += `<div>${escapeHtml(a.startDate || '')}</div>`;
-                    h += `<div class="${overdue ? 'overdue' : ''}">${escapeHtml(a.deadline || '')}</div>`;
+                    h += `<div>${a.assignee ? `<span class='contact-link' title="${t('tip_open_contact')}" onclick="openActivityContact('${p.id}','${a.id}',event)">${escapeHtml(a.assignee)}</span>` : ''}</div>`;
+                    h += `<div>${escapeHtml(fmtISODate(a.startDate))}</div>`;
+                    h += `<div class="${overdue ? 'overdue' : ''}">${escapeHtml(fmtISODate(a.deadline))}</div>`;
                     h += `<div style="text-align:right; white-space:nowrap">`;
                     h += `<button class='btn' onclick="openActivityById('${p.id}','${task.id}','${a.id}')">&#9998;</button>`;
                     h += `<button class='btn' aria-haspopup='menu' onclick="openRowMenu(event, '${p.id}','${task.id}','${a.id}','actions')">⋯</button>`;
@@ -9423,6 +9894,9 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         backupIntervalMinutes = await dbGet('settings', `backupInterval_${instanceId}`) || 5;
         lang = await dbGet('settings', `lang_${instanceId}`) || 'nl';
         if (!I18N[lang]) lang = 'nl';
+        audience = await dbGet('settings', `audience_${instanceId}`) || 'project';
+        customTerms = await dbGet('settings', `audTerms_${instanceId}`) || {};
+        rebuildTerms();
 
         // PRO: server-side settings override local ones
         if (serverState && serverState.settings) {
@@ -9541,6 +10015,8 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         kanbanStat = (await dbGet('settings', `kanbanStat_${instanceId}`)) || STATUSES.map(s => s.v);
         hideFin = (await dbGet('settings', `hideFin_${instanceId}`)) === true;
         autoWbs = (await dbGet('settings', `autoWbs_${instanceId}`)) !== false;
+        dateFmt = (await dbGet('settings', `dateFmt_${instanceId}`)) || (lang === 'en' ? 'us' : 'eu');
+        applyDateFmt();
         roadmapScale = (await dbGet('settings', `roadmapScale_${instanceId}`)) || 'quarter';
         document.body.classList.toggle('hide-fin', hideFin);
 
@@ -9572,7 +10048,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         document.title = '4Projects Free';
         versionNumber.textContent = APP_VERSION;
         versionNumber.title = 'Build ' + APP_BUILD;
-        versionNumber.parentElement.title = 'Build ' + APP_BUILD; // hele "Versie: 4.8" is hover-baar
+        versionNumber.parentElement.title = 'Build ' + APP_BUILD; // hele "Versie: 4.9" is hover-baar
 
         // Restore auto backup settings
         autoBackupSwitch.checked = autoBackupEnabled;
@@ -9656,22 +10132,11 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       m.style.display = 'block';
     }
 
-    function buildSidebar() {
-      if (document.getElementById('sideMenu')) return;
-      const mw = document.createElement('div');
-      mw.id = 'mainWrap';
-      [...document.body.children].forEach(el => mw.appendChild(el));
-      document.body.appendChild(mw);
-      const hv = document.createElement('div');
-      hv.id = 'homeView'; hv.className = 'view-section';
-      mw.appendChild(hv);
-      const sb = document.createElement('div');
-      sb.id = 'sideMenu';
+    function sbInnerHtml() {
       const item = (ic, lbl, oc, key, np) => `<div class='sb-item' data-sv='${key || ''}'${np ? " data-np='1'" : ''} title='${String(lbl).replace(/'/g, '&#39;')}' onclick="${oc.replace(/"/g,'&quot;').replace(/'/g,'&#39;')}"><span class='sb-ic'>${ic}</span><span class='sb-label'>${lbl}</span></div>`;
       const disItem = (ic, lbl) => `<div class='sb-item dis'><span class='sb-ic'>${ic}</span><span class='sb-label'>${lbl}</span></div>`;
       const acc = (key, ic, lbl, inner) => `<div class='sb-acc' data-acc='${key}'><div class='sb-acc-h' title='${String(lbl).replace(/'/g, '&#39;')}' onclick='sbAcc(this)'><span class='sb-ic'>${ic}</span><span class='sb-label'>${lbl}</span><span class='car'>&#9656;</span></div><div class='sb-acc-b'>${inner}</div></div>`;
-      sb.innerHTML =
-        `<div class='sb-logo'><img class='sb-logo-ic' src='icon-512.png' alt='4Projects'><span class='sb-logo-full'>&#128203; <b>4</b>Projects <em>FREE</em></span><button class='sb-toggle' onclick='document.body.classList.toggle("sb-mini")' title='&#9666;/&#9656;'>&#9666;</button></div>` +
+      return `<div class='sb-logo'><img class='sb-logo-ic' src='icon-512.png' alt='4Projects'><span class='sb-logo-full'>&#128203; <b>4</b>Projects <em>FREE</em></span><button class='sb-toggle' onclick='document.body.classList.toggle("sb-mini")' title='&#9666;/&#9656;'>&#9666;</button></div>` +
         `<div id='sbProjWrap'></div>` +
         `<div style='padding:2px 10px 8px'><input id='gsInput' placeholder='🔍 ' autocomplete='off' oninput='gsOnInput(this.value)' style='width:100%; padding:6px 8px; border:1px solid var(--border-color); border-radius:8px; font-size:12.5px; box-sizing:border-box'></div>` +
         item('&#127968;', 'Home', "switchView('home')", 'home') +
@@ -9716,6 +10181,30 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         `<div class='sb-grow'></div>` +
         item('&#x1F6DF;', t('support'), 'openSupport()') +
         item('&#10067;', t('handleiding') || 'Handleiding', `window.open('Handleiding_4Projects_Free.html')`);
+    }
+
+    // #80: sidebar-labels herbouwen na taal- of terminologie-wijziging
+    function sbRelabel() {
+      const sb = document.getElementById('sideMenu');
+      if (!sb) return;
+      const pf = document.getElementById('fProject');
+      sb.innerHTML = sbInnerHtml();
+      if (pf) { pf.style.width = '100%'; document.getElementById('sbProjWrap').appendChild(pf); }
+      if (window.sbRefreshProj) window.sbRefreshProj();
+    }
+
+    function buildSidebar() {
+      if (document.getElementById('sideMenu')) return;
+      const mw = document.createElement('div');
+      mw.id = 'mainWrap';
+      [...document.body.children].forEach(el => mw.appendChild(el));
+      document.body.appendChild(mw);
+      const hv = document.createElement('div');
+      hv.id = 'homeView'; hv.className = 'view-section';
+      mw.appendChild(hv);
+      const sb = document.createElement('div');
+      sb.id = 'sideMenu';
+      sb.innerHTML = sbInnerHtml();
       document.body.insertBefore(sb, mw);
       // project-selector verhuizen naar sidebar
       const pf = document.getElementById('fProject');
@@ -9784,6 +10273,11 @@ init();
   </script>
 </body>
 </html>
+
+
+
+
+
 
 
 
