@@ -2,7 +2,7 @@
 The free, standalone version of 4Projects — a professional project planner that runs entirely in your browser. **No server, no account, no installation.**
 
 ## Starten
-Open '4projects-free.html' in a modern browser (Chrome, Edge, Firefox). That's all. (or run it from https://www4projects.pro
+Open '4projects-free.html' in a modern browser (Chrome, Edge, Firefox). That's all. (or run it from https://www.4projects.pro
 
 ## What's in it
 - **Project → Phase/Release/Stream → Task → Activity** hierarchy with WBS numbering (1.1.1)
