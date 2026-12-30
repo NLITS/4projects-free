@@ -19,5 +19,8 @@ Open '4projects-free.html' in a modern browser (Chrome, Edge, Firefox). That's a
 ## Data & privacy
 - All data remains **100% local** in your browser (IndexedDB). Nothing is transmitted. - Regularly export a JSON backup via **File → Export**. - Data is stored per browser/device; a JSON export is the way to transfer projects.
 
-## License Free use for education and non-commercial use — see the project as a gift to the project management community.
-## For commercial use, see our product https://www.sprntt.eu what is a server based further development of 4projects for teams and organizations
+## License 
+- Free use for education and non-commercial use — see the project as a gift to the project management community.
+- 
+## For commercial use, 
+-see our product https://www.sprntt.eu what is a server based further development of 4projects for teams and organizations
